@@ -594,9 +594,11 @@ async function buildPdf(){
     if(it.s){const b=lines(it.s,CW-10,9);font(9,'normal',GREY);doc.text(b,M+9,yy);}
     y+=h};
   const para=(label,txt)=>{if(!txt)return;font(9,'bold',GREY);const L=lines(txt,CW-4,10.5);ensure(6+L.length*lh(10.5));doc.text(label.toUpperCase(),M,y+3.5);y+=5;font(10.5,'normal',INK);doc.text(L,M,y+3.5);y+=L.length*lh(10.5)+3};
-  const photosGrid=async arr=>{const gap=4,cw=(CW-gap)/2;for(let i=0;i<arr.length;i+=2){const row=arr.slice(i,i+2);const ss=await Promise.all(row.map(imgSize));
-      const hs=ss.map(s=>s?Math.min(cw*s.h/s.w,95):0);const rh=Math.max(...hs);ensure(rh+3);
-      row.forEach((src,j)=>{const s=ss[j];if(!s)return;const w=Math.min(cw,hs[j]*s.w/s.h);doc.addImage(src,'JPEG',M+j*(cw+gap)+(cw-w)/2,y,w,hs[j])});y+=rh+3}};
+  /* Photos en grand : une par rangée, toute la largeur (hauteur max. 160 mm) */
+  const photosGrid=async arr=>{for(const src of arr){const s=await imgSize(src);if(!s)continue;
+      let w=CW,h=w*s.h/s.w;if(h>160){h=160;w=h*s.w/s.h}
+      ensure(h+4);doc.setDrawColor(...LINE);doc.setLineWidth(0.3);doc.rect(M+(CW-w)/2-0.5,y-0.5,w+1,h+1);
+      doc.addImage(src,'JPEG',M+(CW-w)/2,y,w,h);y+=h+5}};
   const sectionH=sec=>10+sec.items.reduce((a,it)=>a+itemH(it),0)+(sec.fix?16:0);
   /* Sections */
   for(const sec of plan()){
@@ -613,7 +615,7 @@ async function buildPdf(){
       }
       continue;
     }
-    ensure(sectionH(sec)+(sec.photo&&photos.length?70:0));y+=2;head(sec.k,sec.t);
+    ensure(sectionH(sec)+(sec.photo&&photos.length?120:0));y+=2;head(sec.k,sec.t);
     sec.items.forEach(it=>item(it,state.checks[it.id]));
     if(sec.fix){FIX_ROWS.forEach(r=>{const f=state.fix[r.id]||{};const ok=f.n>0&&f.type;font(11,'bold',INK);doc.text(r.t+' :',M+9,y+4);font(11,'normal',ok?INK:WARN);doc.text(ok?(f.n+' x '+f.type):'Non rempli',M+52,y+4);y+=7})}
     if(sec.photo&&photos.length){y+=1;await photosGrid(photos)}
