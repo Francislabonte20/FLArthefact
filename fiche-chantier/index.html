@@ -150,14 +150,14 @@ footer{color:var(--muted);font-size:.85rem;text-align:center}
         <option>Yoann</option><option>Francis</option><option>Félix-Antoine</option><option>Karine</option>
       </select></label>
     </div>
-    <div class="f" style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Type d'intervention</div>
+    <div class="f" style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Type d'intervention — choisir un ou plusieurs</div>
     <div class="seg" id="segType" role="group" aria-label="Type d'intervention">
       <button type="button" data-v="esc" aria-pressed="true">Installation escamotable</button>
       <button type="button" data-v="mob" aria-pressed="false">Livraison de meuble</button>
       <button type="button" data-v="sm" aria-pressed="false">Sur mesure</button>
       <button type="button" data-v="serv" aria-pressed="false">Service</button>
     </div>
-    <div class="f" id="subLabel" style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Type de service</div>
+    <div class="f" id="subLabel" style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Type de service — choisir un ou plusieurs</div>
     <div class="seg" id="segSub" role="group" aria-label="Type de service"></div>
     <div class="f" id="prodLabel" style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Produit(s) — choisir un ou plusieurs</div>
     <div class="seg" id="segProd" role="group" aria-label="Produits"></div>
@@ -213,22 +213,25 @@ const CHECK='<svg viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" strok
 const A_STD={k:'A',t:'Ajustement et tests',items:[
   {id:'a1',t:'Ajusté, testé 3 fois et sécuritaire',s:'Ajustement final fait. Ouvrir et fermer 3 fois, portes et tiroirs compris : tout glisse sans forcer. <b class="alert">Sécurité :</b> couvercle en place, rien qui dépasse, solide.'}
 ]};
-function aSection(){
-  const mc=state.prod.includes('Magic Coin');
-  const onlyMc=mc&&state.prod.length===1;
-  const lid=['TLS','TSP','TSE'].filter(p=>state.prod.includes(p));
-  const noLid=state.prod.some(p=>!['TLS','TSP','TSE'].includes(p));
-  const lidTxt=state.type==='mob'?'':(!noLid||!state.prod.length)?'couvercle en place, ':(lid.length?'couvercle en place ('+lid.join(', ')+'), ':'');
+const SHORT={esc:'Escamotable',mob:'Livraison',sm:'Sur mesure',serv:'Service'};
+function prodsOf(job){return state.prod.filter(p=>(PRODUCTS[job]||[]).includes(p))}
+function aSection(job){
+  const prods=prodsOf(job),sfx={esc:'',mob:'m',serv:'s'}[job],id='a1'+sfx;
+  const mc=prods.includes('Magic Coin');
+  const onlyMc=mc&&prods.length===1;
+  const lid=['TLS','TSP','TSE'].filter(p=>prods.includes(p));
+  const noLid=prods.some(p=>!['TLS','TSP','TSE'].includes(p));
+  const lidTxt=job==='mob'?'':(!noLid||!prods.length)?'couvercle en place, ':(lid.length?'couvercle en place ('+lid.join(', ')+'), ':'');
   const sec='<b class="alert">Sécurité :</b> '+lidTxt+'rien qui dépasse, solide.';
-  if(state.type==='mob'){
-    const tm=state.prod.includes('Table à langer mobile'),tf=state.prod.includes('Table à langer fixe');
+  if(job==='mob'){
+    const tm=prods.includes('Table à langer mobile'),tf=prods.includes('Table à langer fixe');
     let x='';
     if(tm)x+='<br><b>Table à langer mobile :</b> roues et marchepied fonctionnent bien.';
     if(tm||tf)x+='<br><b>Table'+(tm&&tf?'s':'')+' à langer :</b> loquets magnétiques fonctionnent bien.';
-    return{k:'A',t:'Tests',items:[{id:'a1',t:'Testé 3 fois et sécuritaire',s:'Aucun mécanisme à ajuster. Ouvrir et fermer portes et tiroirs 3 fois : tout glisse sans forcer. '+sec+x}]};
+    return{job,t:'Tests',items:[{id,t:'Testé 3 fois et sécuritaire',s:'Aucun mécanisme à ajuster. Ouvrir et fermer portes et tiroirs 3 fois : tout glisse sans forcer. '+sec+x}]};
   }
-  if(onlyMc)return{k:'A',t:'Tests',items:[{id:'a1',t:'Testé 3 fois et sécuritaire',s:'Magic Coin : aucun mécanisme à ajuster. Ouvrir et fermer 3 fois : tout glisse sans forcer. '+sec}]};
-  return{k:'A',t:'Ajustement et tests',items:[{id:'a1',t:'Ajusté, testé 3 fois et sécuritaire',s:'Ajustement final fait. Ouvrir et fermer 3 fois, portes et tiroirs compris : tout glisse sans forcer. '+sec+(mc?'<br>Magic Coin : aucun mécanisme à ajuster, tester seulement.':'')}]};
+  if(onlyMc)return{job,t:'Tests',items:[{id,t:'Testé 3 fois et sécuritaire',s:'Magic Coin : aucun mécanisme à ajuster. Ouvrir et fermer 3 fois : tout glisse sans forcer. '+sec}]};
+  return{job,t:'Ajustement et tests',items:[{id,t:'Ajusté, testé 3 fois et sécuritaire',s:'Ajustement final fait. Ouvrir et fermer 3 fois, portes et tiroirs compris : tout glisse sans forcer. '+sec+(mc?'<br>Magic Coin : aucun mécanisme à ajuster, tester seulement.':'')}]};
 }
 const LOCAL_CHECKS=[
   {id:'l1',t:'Conforme au plan (mesures, finis, couleurs)'},
@@ -254,11 +257,11 @@ const PRODUCTS={esc:['TLS','TSP','TSE','Magic Coin','Table Colibri'],mob:['Range
 const SUBS=['Reconditionnement','Déménagement','Démantèlement'];
 const FIX_ROWS=[{id:'plaque',t:'Plaque d\'ancrage'},{id:'meca',t:'Mécanisme'}];
 const SCREWS=['Lag screw 3 po','Vis à bois #10 × 3 po'];
-function needFix(){return state.type==='esc'&&(!state.prod.length||state.prod.some(p=>['TLS','TSP','TSE'].includes(p)))}
+function needFix(){const p=prodsOf('esc');return state.types.includes('esc')&&(!p.length||p.some(x=>['TLS','TSP','TSE'].includes(x)))}
 function fixDone(){return FIX_ROWS.filter(r=>{const f=state.fix[r.id]||{};return f.n>0&&f.type}).length}
 const $=id=>document.getElementById(id);
 function newLocal(){return{nom:'',checks:{},probleme:'',probTxt:'',com:'',photos:[]}}
-function blank(t){return{type:t||'esc',sub:'',autre:'',prod:[],checks:{},fix:{plaque:{n:0,type:''},meca:{n:0,type:''}},locaux:[newLocal()]}}
+function blank(t){return{types:(t&&t.length)?t.slice():['esc'],subs:[],autre:'',prod:[],checks:{},fix:{plaque:{n:0,type:''},meca:{n:0,type:''}},locaux:[newLocal()]}}
 let state=blank();
 let photos=[];
 let sigDirty=false;
@@ -312,8 +315,8 @@ function photoBlock(arr){
   draw();return ph;
 }
 function sub(t){const h=document.createElement('div');h.className='f';h.style.cssText='font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--bordeaux);margin-top:4px';h.textContent=t;return h}
-function localsSection(){
-  const el=card('A','Vérification par local');el.style.breakInside='auto';el.style.pageBreakInside='auto';
+function localsSection(k,title){
+  const el=card(k||'A',title||'Vérification par local');el.style.breakInside='auto';el.style.pageBreakInside='auto';
   const wrap=document.createElement('div');wrap.style.cssText='display:flex;flex-direction:column;gap:12px';
   state.locaux.forEach((L,idx)=>{
     if(!L.photos)L.photos=[];
@@ -348,32 +351,47 @@ function localsSection(){
   return el;
 }
 function plan(){
-  const dem=state.type==='serv'&&state.sub==='Démantèlement';
-  const dmg=state.type==='serv'&&state.sub==='Déménagement';
-  const NET_CV=NET.concat([{id:'c2',t:'Cache-vis posés au besoin',s:'Dans les trous laissés au mur.'}]);
-  if(dmg)return[{t:'Démantèlement et transfert',items:[
-      {id:'m1',t:'Produit démantelé à l\'ancien emplacement'},
-      {id:'m2',t:'Produit transféré au nouvel emplacement',s:'Protégé pendant le transport, aucune pièce oubliée.'}]},
-    aSection(),{t:'Nettoyage',items:NET_CV},COMMON[1],COMMON[2]].map((s,i)=>Object.assign({},s,{k:'ABCDEFG'[i]}));
-  const secs=dem?[{t:'Nettoyage',items:NET.concat([{id:'c2',t:'Cache-vis posés au besoin',s:'Dans les trous laissés au mur.'}])},COMMON[1],COMMON[2]]:[aSection()].concat(needFix()?[{t:'Fixation',fix:true,items:[]}]:[],COMMON);
-  return secs.map((s,i)=>Object.assign({},s,{k:'ABCDEFG'[i]}));
+  const T=state.types,S=state.subs,multi=T.length>1;
+  const dem=T.includes('serv')&&S.includes('Démantèlement');
+  const dmg=T.includes('serv')&&S.includes('Déménagement');
+  const rec=T.includes('serv')&&S.includes('Reconditionnement');
+  const secs=[];
+  const pre=(job,sec)=>Object.assign({},sec,{t:multi?SHORT[job]+' — '+sec.t:sec.t});
+  T.forEach(job=>{
+    if(job==='esc'){secs.push(pre('esc',aSection('esc')));if(needFix())secs.push(pre('esc',{t:'Fixation',fix:true,items:[]}))}
+    else if(job==='mob')secs.push(pre('mob',aSection('mob')));
+    else if(job==='sm')secs.push({locaux:true,t:multi?'Sur mesure — Vérification par local':'Vérification par local',items:[]});
+    else if(job==='serv'){
+      if(dmg)secs.push(pre('serv',{t:'Démantèlement et transfert',items:[
+        {id:'m1',t:'Produit démantelé à l\'ancien emplacement'},
+        {id:'m2',t:'Produit transféré au nouvel emplacement',s:'Protégé pendant le transport, aucune pièce oubliée.'}]}));
+      if(rec||dmg)secs.push(pre('serv',aSection('serv')));
+    }
+  });
+  const onlySm=T.length===1&&T[0]==='sm';
+  if(!onlySm){
+    secs.push({t:'Nettoyage',items:(dem||dmg)?NET.concat([{id:'c2',t:'Cache-vis posés au besoin',s:'Dans les trous laissés au mur.'}]):NET});
+    secs.push(COMMON[1]);
+  }
+  secs.push(COMMON[2]);
+  return secs.map((s,i)=>Object.assign({},s,{k:'ABCDEFGHIJKL'[i]}));
 }
 function render(){
   const host=$('sections');host.innerHTML='';
-  const sm=state.type==='sm';
-  $('local').closest('label').hidden=sm;
-  if(sm){host.appendChild(localsSection());host.appendChild(stdSection(Object.assign({},COMMON[2],{k:'B'})));}
-  else plan().forEach(sec=>host.appendChild(stdSection(sec)));
-  const sl=sm?2:plan().length;
-  document.querySelector('#h-sig').previousElementSibling.textContent='ABCDEFGH'[sl];
-  $('h-notes').previousElementSibling.textContent='ABCDEFGH'[sl+1];
+  const onlySm=state.types.length===1&&state.types[0]==='sm';
+  $('local').closest('label').hidden=onlySm;
+  const P=plan();
+  P.forEach(sec=>host.appendChild(sec.locaux?localsSection(sec.k,sec.t):stdSection(sec)));
+  const L='ABCDEFGHIJKLMN';
+  document.querySelector('#h-sig').previousElementSibling.textContent=L[P.length];
+  $('h-notes').previousElementSibling.textContent=L[P.length+1];
   progress();
 }
+function localsCount(){let d=0,t=0;state.locaux.forEach(L=>{LOCAL_CHECKS.concat(NET).forEach(c=>{t++;if(L.checks[c.id])d++});t++;if(L.probleme)d++});return[d,t]}
 function counts(){
   const r={};
   const cnt=items=>[items.filter(i=>state.checks[i.id]).length,items.length];
-  if(state.type==='sm'){let d=0,t=0;state.locaux.forEach(L=>{LOCAL_CHECKS.concat(NET).forEach(c=>{t++;if(L.checks[c.id])d++});t++;if(L.probleme)d++});r.A=[d,t];r.B=cnt(COMMON[2].items)}
-  else plan().forEach(s=>{r[s.k]=s.fix?[fixDone(),FIX_ROWS.length]:cnt(s.items)});
+  plan().forEach(s=>{r[s.k]=s.fix?[fixDone(),FIX_ROWS.length]:(s.locaux?localsCount():cnt(s.items))});
   return r;
 }
 function progress(){
@@ -382,26 +400,33 @@ function progress(){
   $('count').textContent=d+' / '+t;$('fill').style.width=(t?d/t*100:0)+'%';
   return t-d;
 }
+function prodList(){
+  const dem=state.types.includes('serv')&&state.subs.includes('Démantèlement');
+  const out=[];state.types.forEach(t=>(PRODUCTS[t]||[]).forEach(p=>{if(!out.includes(p))out.push(p)}));
+  if(dem)out.push('Autre');return out;
+}
 function renderChoices(){
-  const sh=$('segSub');sh.innerHTML='';const isServ=state.type==='serv';
+  const sh=$('segSub');sh.innerHTML='';const isServ=state.types.includes('serv');
   sh.hidden=$('subLabel').hidden=!isServ;
   if(isServ)SUBS.forEach(v=>{const b=document.createElement('button');b.type='button';b.dataset.v=v;b.textContent=v;
-    b.addEventListener('click',()=>{state.sub=state.sub===v?'':v;if(state.sub!=='Démantèlement')state.prod=state.prod.filter(p=>p!=='Autre');renderChoices();render();store()});sh.appendChild(b)});
-  const h=$('segProd');h.innerHTML='';const dem=state.type==='serv'&&state.sub==='Démantèlement';const list=(PRODUCTS[state.type]||[]).concat(dem?['Autre']:[]);
+    b.addEventListener('click',()=>{const i=state.subs.indexOf(v);if(i>=0)state.subs.splice(i,1);else state.subs.push(v);state.prod=state.prod.filter(p=>prodList().includes(p));renderChoices();render();store()});sh.appendChild(b)});
+  const h=$('segProd');h.innerHTML='';const list=prodList();
   h.hidden=$('prodLabel').hidden=!list.length;
-  const ot=$('autreTxt');ot.hidden=!(dem&&state.prod.includes('Autre'));ot.value=state.autre||'';
+  const ot=$('autreTxt');ot.hidden=!(list.includes('Autre')&&state.prod.includes('Autre'));ot.value=state.autre||'';
   list.forEach(p=>{const b=document.createElement('button');b.type='button';b.dataset.v=p;b.textContent=p;
     b.addEventListener('click',()=>{const i=state.prod.indexOf(p);if(i>=0)state.prod.splice(i,1);else state.prod.push(p);if(p==='Autre'){const ot=$('autreTxt');ot.hidden=!state.prod.includes('Autre');if(!ot.hidden)ot.focus()}syncSeg();render();store()});h.appendChild(b)});
   syncSeg();
 }
 function syncSeg(){
-  $('segType').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===state.type));
-  $('segSub').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===state.sub));
+  $('segType').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',state.types.includes(b.dataset.v)));
+  $('segSub').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',state.subs.includes(b.dataset.v)));
   $('segProd').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',state.prod.includes(b.dataset.v)));
 }
 $('segType').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
-  if(state.type===b.dataset.v)return;
-  state.type=b.dataset.v;state.prod=state.prod.filter(p=>(PRODUCTS[state.type]||[]).includes(p));if(state.type!=='serv')state.sub='';
+  const v=b.dataset.v,i=state.types.indexOf(v);
+  if(i>=0){if(state.types.length===1)return;state.types.splice(i,1);if(v==='serv')state.subs=[]}
+  else state.types.push(v);
+  state.prod=state.prod.filter(p=>prodList().includes(p));
   renderChoices();render();store();
 }));
 
@@ -457,13 +482,15 @@ function loadStrokes(s,r){strokes=s;ref=r||null;rebox();sizeCanvas();redraw();si
 const FIELDS=['client','local','date','installateur','signataire','notes'];
 FIELDS.forEach(f=>{$(f).addEventListener('input',store);$(f).addEventListener('change',store)});
 function collect(){
-  const o={type:state.type,sub:state.sub,autre:state.autre,prod:state.prod,checks:state.checks,fix:state.fix,locaux:state.locaux.map(L=>Object.assign({},L,{photos:[]}))};
+  const o={types:state.types,subs:state.subs,autre:state.autre,prod:state.prod,checks:state.checks,fix:state.fix,locaux:state.locaux.map(L=>Object.assign({},L,{photos:[]}))};
   FIELDS.forEach(f=>o[f]=$(f).value.trim());
   o.sig=sigData;o.strokes=strokes;o.sigRef=ref;return o;
 }
 function apply(d){
-  state=blank(['esc','mob','sm','serv'].includes(d.type)?d.type:'esc');
-  state.sub=d.sub||'';state.autre=d.autre||'';state.prod=Array.isArray(d.prod)?d.prod:[];state.checks=d.checks||{};
+  const ok=t=>['esc','mob','sm','serv'].includes(t);
+  let T=Array.isArray(d.types)?d.types.filter(ok):(ok(d.type)?[d.type]:[]);
+  state=blank(T);
+  state.subs=Array.isArray(d.subs)?d.subs.filter(x=>SUBS.includes(x)):(d.sub&&SUBS.includes(d.sub)?[d.sub]:[]);state.autre=d.autre||'';state.prod=Array.isArray(d.prod)?d.prod:[];state.checks=d.checks||{};
   if(Array.isArray(d.locaux)&&d.locaux.length)state.locaux=d.locaux;
   if(d.fix&&typeof d.fix==='object')state.fix=Object.assign(state.fix,d.fix);
   FIELDS.forEach(f=>{if(d[f]!=null)$(f).value=d[f]});
@@ -476,7 +503,7 @@ function shrink(file){return new Promise(res=>{const r=new FileReader();r.onload
 
 function ready(d){
   if(!d.client){msg('warn','Inscrire le nom du CPE avant d\'enregistrer.');$('client').focus();return false}
-  if(state.type==='serv'&&!state.sub){msg('warn','Choisir le type de service avant d\'enregistrer.');return false}
+  if(state.types.includes('serv')&&!state.subs.length){msg('warn','Choisir le type de service avant d\'enregistrer.');return false}
   if(!window.jspdf){msg('warn','Le PDF ne peut pas être créé : la page n\'a pas pu charger l\'outil PDF. Vérifier la connexion Internet, recharger la page, puis réessayer.');return false}
   return true;
 }
@@ -496,7 +523,7 @@ $('btnSave').addEventListener('click',async ()=>{
 $('btnNew').addEventListener('click',()=>{$('confirmNew').hidden=false});
 $('newNo').addEventListener('click',()=>{$('confirmNew').hidden=true});
 $('newYes').addEventListener('click',()=>{
-  state=blank(state.type);FIELDS.forEach(f=>$(f).value='');$('date').value=today();
+  state=blank(state.types);FIELDS.forEach(f=>$(f).value='');$('date').value=today();
   clearSig();photos=[];
   $('confirmNew').hidden=true;$('saveMsg').hidden=true;renderChoices();render();store();
 });
@@ -535,8 +562,9 @@ async function buildPdf(){
   const logo=document.querySelector('.logo');
   if(logo&&logo.src){const s=await imgSize(logo.src);if(s){const lw=58,lhh=lw*s.h/s.w;doc.addImage(logo.src,'PNG',M,y,lw,lhh,undefined,'FAST');y+=lhh+4}}
   font(18,'bold',BORD);doc.text('POS - FIN DE CHANTIER',M,y+5);y+=11;
-  const info=[['Nom du CPE',d.client],state.type==='sm'?null:['Local / adresse',d.local],['Date',d.date],['Installateur',d.installateur],
-    ['Intervention',TYPE_LBL[state.type]+(state.type==='serv'&&state.sub?' - '+state.sub:'')],
+  const onlySm=state.types.length===1&&state.types[0]==='sm';
+  const info=[['Nom du CPE',d.client],onlySm?null:['Local / adresse',d.local],['Date',d.date],['Installateur',d.installateur],
+    ['Intervention',state.types.map(t=>TYPE_LBL[t]+(t==='serv'&&state.subs.length?' ('+state.subs.join(', ')+')':'')).join(' + ')],
     state.prod.length?['Produit(s)',state.prod.map(p=>p==='Autre'&&state.autre?'Autre : '+state.autre:p).join(', ')]:null].filter(Boolean);
   info.forEach(([k,v])=>{font(10,'bold',GREY);doc.text(k,M,y+4);const L=lines(v||'-',CW-42,11);font(11,'normal',INK);doc.text(L,M+42,y+4);y+=Math.max(6.5,L.length*lh(11)+2.5)});
   const missing=progress();const tot=$('count').textContent;
@@ -557,25 +585,24 @@ async function buildPdf(){
       row.forEach((src,j)=>{const s=ss[j];if(!s)return;const w=Math.min(cw,hs[j]*s.w/s.h);doc.addImage(src,'JPEG',M+j*(cw+gap)+(cw-w)/2,y,w,hs[j])});y+=rh+3}};
   const sectionH=sec=>10+sec.items.reduce((a,it)=>a+itemH(it),0)+(sec.fix?16:0);
   /* Sections */
-  if(state.type==='sm'){
-    for(let i=0;i<state.locaux.length;i++){const L=state.locaux[i];
-      if(i>0)newPage();else ensure(60);
-      head('A'+(state.locaux.length>1?(i+1):''),'Local : '+(L.nom||'(sans nom)'));
-      LOCAL_CHECKS.forEach(c=>item(c,L.checks[c.id]));
-      ensure(8);font(9,'bold',GREY);doc.text('PROBLÉMATIQUE AVEC LE MOBILIER',M,y+3.5);y+=5;font(10.5,'normal',L.probleme==='oui'?WARN:INK);
-      const pt=L.probleme==='oui'?('Problème : '+(L.probTxt||'(non décrit)')):(L.probleme==='non'?'Aucun problème':'Non indiqué');const PL=lines(pt,CW,10.5);font(10.5,'normal',L.probleme==='oui'?WARN:INK);doc.text(PL,M,y+3.5);y+=PL.length*lh(10.5)+3;
-      NET.forEach(c=>item(c,L.checks[c.id]));
-      para('Commentaires',L.com);
-      if(L.photos&&L.photos.length){ensure(8);font(9,'bold',GREY);doc.text('PHOTOS',M,y+3.5);y+=6;await photosGrid(L.photos)}
+  for(const sec of plan()){
+    if(sec.locaux){
+      for(let i=0;i<state.locaux.length;i++){const L=state.locaux[i];
+        if(i>0)newPage();else ensure(60);
+        head(sec.k+(state.locaux.length>1?(i+1):''),(state.types.length>1?'Sur mesure — ':'')+'Local : '+(L.nom||'(sans nom)'));
+        LOCAL_CHECKS.forEach(c=>item(c,L.checks[c.id]));
+        ensure(8);font(9,'bold',GREY);doc.text('PROBLÉMATIQUE AVEC LE MOBILIER',M,y+3.5);y+=5;
+        const pt=L.probleme==='oui'?('Problème : '+(L.probTxt||'(non décrit)')):(L.probleme==='non'?'Aucun problème':'Non indiqué');const PL=lines(pt,CW,10.5);font(10.5,'normal',L.probleme==='oui'?WARN:INK);doc.text(PL,M,y+3.5);y+=PL.length*lh(10.5)+3;
+        NET.forEach(c=>item(c,L.checks[c.id]));
+        para('Commentaires',L.com);
+        if(L.photos&&L.photos.length){ensure(8);font(9,'bold',GREY);doc.text('PHOTOS',M,y+3.5);y+=6;await photosGrid(L.photos)}
+      }
+      continue;
     }
-    const cli=Object.assign({},COMMON[2],{k:'B'});ensure(sectionH(cli));y+=2;head(cli.k,cli.t);cli.items.forEach(it=>item(it,state.checks[it.id]));
-  }else{
-    for(const sec of plan()){
-      ensure(sectionH(sec)+(sec.photo&&photos.length?70:0));y+=2;head(sec.k,sec.t);
-      sec.items.forEach(it=>item(it,state.checks[it.id]));
-      if(sec.fix){FIX_ROWS.forEach(r=>{const f=state.fix[r.id]||{};const ok=f.n>0&&f.type;font(11,'bold',INK);doc.text(r.t+' :',M+9,y+4);font(11,'normal',ok?INK:WARN);doc.text(ok?(f.n+' x '+f.type):'Non rempli',M+52,y+4);y+=7})}
-      if(sec.photo&&photos.length){y+=1;await photosGrid(photos)}
-    }
+    ensure(sectionH(sec)+(sec.photo&&photos.length?70:0));y+=2;head(sec.k,sec.t);
+    sec.items.forEach(it=>item(it,state.checks[it.id]));
+    if(sec.fix){FIX_ROWS.forEach(r=>{const f=state.fix[r.id]||{};const ok=f.n>0&&f.type;font(11,'bold',INK);doc.text(r.t+' :',M+9,y+4);font(11,'normal',ok?INK:WARN);doc.text(ok?(f.n+' x '+f.type):'Non rempli',M+52,y+4);y+=7})}
+    if(sec.photo&&photos.length){y+=1;await photosGrid(photos)}
   }
   /* Signature */
   const sg=sigImage();const sigNo=document.querySelector('#h-sig').previousElementSibling.textContent;
