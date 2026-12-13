@@ -123,6 +123,8 @@ footer{color:var(--muted);font-size:.85rem;text-align:center}
 #sigFull .area canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:8px;touch-action:none}
 #sigFull .tip{margin:0;color:var(--muted);font-size:.9rem}
 #sigFull .row{justify-content:flex-end}
+.pgroup{display:flex;flex-direction:column;gap:6px}
+.pgroup .pl{font-weight:700;font-size:.9rem;color:var(--bordeaux)}
 </style></head><body>
 
 <div class="wrap">
@@ -159,8 +161,8 @@ footer{color:var(--muted);font-size:.85rem;text-align:center}
     </div>
     <div class="f" id="subLabel" style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Type de service — choisir un ou plusieurs</div>
     <div class="seg" id="segSub" role="group" aria-label="Type de service"></div>
-    <div class="f" id="prodLabel" style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Produit(s) — choisir un ou plusieurs</div>
-    <div class="seg" id="segProd" role="group" aria-label="Produits"></div>
+    <div class="f" id="prodLabel" style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Produit(s) — choisir un ou plusieurs par job</div>
+    <div id="segProd" style="display:flex;flex-direction:column;gap:10px"></div>
     <input type="text" id="autreTxt" placeholder="Préciser : quel meuble ?" aria-label="Préciser le meuble" hidden>
   </section>
 
@@ -214,7 +216,7 @@ const A_STD={k:'A',t:'Ajustement et tests',items:[
   {id:'a1',t:'Ajusté, testé 3 fois et sécuritaire',s:'Ajustement final fait. Ouvrir et fermer 3 fois, portes et tiroirs compris : tout glisse sans forcer. <b class="alert">Sécurité :</b> couvercle en place, rien qui dépasse, solide.'}
 ]};
 const SHORT={esc:'Escamotable',mob:'Livraison',sm:'Sur mesure',serv:'Service'};
-function prodsOf(job){return state.prod.filter(p=>(PRODUCTS[job]||[]).includes(p))}
+function prodsOf(job){return (state.prod&&state.prod[job])||[]}
 function aSection(job){
   const prods=prodsOf(job),sfx={esc:'',mob:'m',serv:'s'}[job],id='a1'+sfx;
   const mc=prods.includes('Magic Coin');
@@ -261,7 +263,7 @@ function needFix(){const p=prodsOf('esc');return state.types.includes('esc')&&(!
 function fixDone(){return FIX_ROWS.filter(r=>{const f=state.fix[r.id]||{};return f.n>0&&f.type}).length}
 const $=id=>document.getElementById(id);
 function newLocal(){return{nom:'',checks:{},probleme:'',probTxt:'',com:'',photos:[]}}
-function blank(t){return{types:(t&&t.length)?t.slice():['esc'],subs:[],autre:'',prod:[],checks:{},fix:{plaque:{n:0,type:''},meca:{n:0,type:''}},locaux:[newLocal()]}}
+function blank(t){return{types:(t&&t.length)?t.slice():['esc'],subs:[],autre:'',prod:{},checks:{},fix:{plaque:{n:0,type:''},meca:{n:0,type:''}},locaux:[newLocal()]}}
 let state=blank();
 let photos=[];
 let sigDirty=false;
@@ -400,33 +402,44 @@ function progress(){
   $('count').textContent=d+' / '+t;$('fill').style.width=(t?d/t*100:0)+'%';
   return t-d;
 }
-function prodList(){
-  const dem=state.types.includes('serv')&&state.subs.includes('Démantèlement');
-  const out=[];state.types.forEach(t=>(PRODUCTS[t]||[]).forEach(p=>{if(!out.includes(p))out.push(p)}));
-  if(dem)out.push('Autre');return out;
+function prodListFor(job){
+  const L=(PRODUCTS[job]||[]).slice();
+  if(job==='serv'&&state.subs.includes('Démantèlement'))L.push('Autre');
+  return L;
+}
+function pruneProds(){
+  const n={};state.types.forEach(j=>{const L=prodListFor(j);const cur=prodsOf(j).filter(p=>L.includes(p));if(cur.length)n[j]=cur});state.prod=n;
 }
 function renderChoices(){
   const sh=$('segSub');sh.innerHTML='';const isServ=state.types.includes('serv');
   sh.hidden=$('subLabel').hidden=!isServ;
   if(isServ)SUBS.forEach(v=>{const b=document.createElement('button');b.type='button';b.dataset.v=v;b.textContent=v;
-    b.addEventListener('click',()=>{const i=state.subs.indexOf(v);if(i>=0)state.subs.splice(i,1);else state.subs.push(v);state.prod=state.prod.filter(p=>prodList().includes(p));renderChoices();render();store()});sh.appendChild(b)});
-  const h=$('segProd');h.innerHTML='';const list=prodList();
-  h.hidden=$('prodLabel').hidden=!list.length;
-  const ot=$('autreTxt');ot.hidden=!(list.includes('Autre')&&state.prod.includes('Autre'));ot.value=state.autre||'';
-  list.forEach(p=>{const b=document.createElement('button');b.type='button';b.dataset.v=p;b.textContent=p;
-    b.addEventListener('click',()=>{const i=state.prod.indexOf(p);if(i>=0)state.prod.splice(i,1);else state.prod.push(p);if(p==='Autre'){const ot=$('autreTxt');ot.hidden=!state.prod.includes('Autre');if(!ot.hidden)ot.focus()}syncSeg();render();store()});h.appendChild(b)});
+    b.addEventListener('click',()=>{const i=state.subs.indexOf(v);if(i>=0)state.subs.splice(i,1);else state.subs.push(v);pruneProds();renderChoices();render();store()});sh.appendChild(b)});
+  const h=$('segProd');h.innerHTML='';
+  const jobs=state.types.filter(j=>prodListFor(j).length);
+  h.hidden=$('prodLabel').hidden=!jobs.length;
+  jobs.forEach(job=>{
+    const g=document.createElement('div');g.className='pgroup';
+    if(jobs.length>1){const l=document.createElement('div');l.className='pl';l.textContent=TYPE_LBL[job];g.appendChild(l)}
+    const seg=document.createElement('div');seg.className='seg';seg.setAttribute('role','group');seg.setAttribute('aria-label','Produits, '+TYPE_LBL[job]);
+    prodListFor(job).forEach(p=>{const b=document.createElement('button');b.type='button';b.dataset.v=p;b.dataset.job=job;b.textContent=p;
+      b.addEventListener('click',()=>{const a=(state.prod[job]=prodsOf(job).slice());const i=a.indexOf(p);if(i>=0)a.splice(i,1);else a.push(p);
+        if(p==='Autre'){const ot=$('autreTxt');ot.hidden=!a.includes('Autre');if(!ot.hidden)ot.focus()}syncSeg();render();store()});seg.appendChild(b)});
+    g.appendChild(seg);h.appendChild(g);
+  });
+  const ot=$('autreTxt');ot.hidden=!prodsOf('serv').includes('Autre');ot.value=state.autre||'';
   syncSeg();
 }
 function syncSeg(){
   $('segType').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',state.types.includes(b.dataset.v)));
   $('segSub').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',state.subs.includes(b.dataset.v)));
-  $('segProd').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',state.prod.includes(b.dataset.v)));
+  $('segProd').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',prodsOf(b.dataset.job).includes(b.dataset.v)));
 }
 $('segType').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
   const v=b.dataset.v,i=state.types.indexOf(v);
   if(i>=0){if(state.types.length===1)return;state.types.splice(i,1);if(v==='serv')state.subs=[]}
   else state.types.push(v);
-  state.prod=state.prod.filter(p=>prodList().includes(p));
+  pruneProds();
   renderChoices();render();store();
 }));
 
@@ -490,7 +503,7 @@ function apply(d){
   const ok=t=>['esc','mob','sm','serv'].includes(t);
   let T=Array.isArray(d.types)?d.types.filter(ok):(ok(d.type)?[d.type]:[]);
   state=blank(T);
-  state.subs=Array.isArray(d.subs)?d.subs.filter(x=>SUBS.includes(x)):(d.sub&&SUBS.includes(d.sub)?[d.sub]:[]);state.autre=d.autre||'';state.prod=Array.isArray(d.prod)?d.prod:[];state.checks=d.checks||{};
+  state.subs=Array.isArray(d.subs)?d.subs.filter(x=>SUBS.includes(x)):(d.sub&&SUBS.includes(d.sub)?[d.sub]:[]);state.autre=d.autre||'';if(Array.isArray(d.prod)){state.prod={};state.types.forEach(j=>{const a=d.prod.filter(p=>prodListFor(j).includes(p));if(a.length)state.prod[j]=a})}else if(d.prod&&typeof d.prod==='object')state.prod=d.prod;pruneProds();state.checks=d.checks||{};
   if(Array.isArray(d.locaux)&&d.locaux.length)state.locaux=d.locaux;
   if(d.fix&&typeof d.fix==='object')state.fix=Object.assign(state.fix,d.fix);
   FIELDS.forEach(f=>{if(d[f]!=null)$(f).value=d[f]});
@@ -565,7 +578,8 @@ async function buildPdf(){
   const onlySm=state.types.length===1&&state.types[0]==='sm';
   const info=[['Nom du CPE',d.client],onlySm?null:['Local / adresse',d.local],['Date',d.date],['Installateur',d.installateur],
     ['Intervention',state.types.map(t=>TYPE_LBL[t]+(t==='serv'&&state.subs.length?' ('+state.subs.join(', ')+')':'')).join(' + ')],
-    state.prod.length?['Produit(s)',state.prod.map(p=>p==='Autre'&&state.autre?'Autre : '+state.autre:p).join(', ')]:null].filter(Boolean);
+    (()=>{const nm=p=>p==='Autre'&&state.autre?'Autre : '+state.autre:p;const js=state.types.filter(j=>prodsOf(j).length);if(!js.length)return null;
+      return['Produit(s)',js.length===1?prodsOf(js[0]).map(nm).join(', '):js.map(j=>TYPE_LBL[j]+' : '+prodsOf(j).map(nm).join(', ')).join(' ; ')]})()].filter(Boolean);
   info.forEach(([k,v])=>{font(10,'bold',GREY);doc.text(k,M,y+4);const L=lines(v||'-',CW-42,11);font(11,'normal',INK);doc.text(L,M+42,y+4);y+=Math.max(6.5,L.length*lh(11)+2.5)});
   const missing=progress();const tot=$('count').textContent;
   font(10,'bold',missing?WARN:[47,122,74]);doc.text('Points cochés : '+tot+(missing?'  ('+missing+' non coché'+(missing>1?'s':'')+')':'  - tout est coché'),M,y+5);y+=10;
