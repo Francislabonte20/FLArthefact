@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>L'île des lettres</title>
+<meta name="claude:search" content="Un jeu pour apprendre les lettres majuscules aux enfants de 3 à 6 ans, en français. On explore librement une île tropicale avec une famille, on trouve les lettres cachées dans le décor, on écoute leur son et on les trace au doigt. Chaque lettre rapporte des pièces d'or pour acheter des vêtements et de nouveaux lieux, ce qui fait aussi compter. Jeu éducatif d'alphabet et de chiffres.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Île des lettres">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#23b5d3">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="ciel"></div>
+<div id="scene"></div>
+<!-- Le monde libre : la carte de l'île et les lieux à explorer -->
+<div id="monde"></div>
+
+<!-- La bourse : le nombre de pièces d'or -->
+<div id="bourse" class="bourse" aria-label="Pièces d'or">
+  <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#e0a526"/><circle cx="20" cy="20" r="14" fill="#ffd34d"/><path d="M14 13 Q20 9 26 13" stroke="#fff6c7" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="20" cy="21" r="5" fill="none" stroke="#e0a526" stroke-width="3"/></svg>
+  <span id="bourse-n">0</span>
+</div>
+
+<!-- La boutique de vêtements -->
+<button id="btn-boutique" class="btn-rond cache" aria-label="Vêtements">
+  <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#ff8ab3"/><path d="M36 24 L22 32 L14 46 L26 52 L30 46 L30 78 L70 78 L70 46 L74 52 L86 46 L78 32 L64 24 Q58 32 50 32 Q42 32 36 24 Z" fill="#fff"/><circle cx="50" cy="56" r="7" fill="#ffd34d"/></svg>
+</button>
+
+<!-- Coin parent : appui long sur le coquillage -->
+<button id="btn-parent" class="btn-rond petit" aria-label="Coin parent (appui long)">
+  <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 14 C30 14 12 34 14 58 C16 76 32 86 50 86 C68 86 84 76 86 58 C88 34 70 14 50 14 Z" fill="#ffd9c7"/><path d="M50 86 L50 22 M50 86 L32 26 M50 86 L68 26 M50 86 L20 42 M50 86 L80 42" stroke="#e8987a" stroke-width="4" stroke-linecap="round"/><circle id="anneau-parent" cx="50" cy="50" r="46" fill="none" stroke="#ffffff" stroke-width="6" stroke-dasharray="289" stroke-dashoffset="289"/></svg>
+</button>
+
+<!-- Les lettres du prénom (saisi dans le coin parent) -->
+<div id="prenom-tuiles" aria-hidden="true"></div>
+
+<!-- Réécouter -->
+<button id="btn-menu" class="btn-rond petit cache" aria-label="Retour">
+  <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="#ff6b6b"/><path d="M33 33 L67 67 M67 33 L33 67" stroke="#fff" stroke-width="12" stroke-linecap="round"/></svg>
+</button>
+<button id="btn-reecouter" class="btn-rond petit cache" aria-label="Réécouter">
+  <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 40 H34 L54 22 V78 L34 60 H18 Z" fill="#1f4e79"/><path d="M64 36 Q74 50 64 64 M72 26 Q90 50 72 74" stroke="#1f4e79" stroke-width="7" fill="none" stroke-linecap="round"/></svg>
+</button>
+
+<!-- Une lettre -->
+<section id="ecran-lettre" class="ecran">
+  <canvas id="copains" class="copains cache" aria-hidden="true"></canvas>
+  <div id="carte" class="carte">
+    <!-- Écouter -->
+    <div id="vue-ecoute" class="vue">
+      <div id="grande-lettre" class="grande-lettre"></div>
+      <div class="ecoute-bas">
+        <div id="icone-mot" class="icone-mot"></div>
+        <div id="mot" class="mot"></div>
+      </div>
+    </div>
+    <!-- Observer et tracer -->
+    <div id="vue-trace" class="vue">
+      <canvas id="toile" class="toile"></canvas>
+      <div id="niveau-points" class="niveau-points" aria-hidden="true"><span></span><span></span><span></span></div>
+    </div>
+    <!-- Reconnaître -->
+    <div id="vue-choix" class="vue">
+      <div id="choix" class="choix"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Garde-robe (remplie par garderobe.js) -->
+<section id="ecran-boutique" class="ecran boutique"></section>
+
+<!-- Pause naturelle -->
+<section id="ecran-sieste" class="ecran">
+  <button id="btn-rejouer" class="btn-rejouer" aria-label="Rejouer">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="44" fill="#ffffff"/>
+      <path d="M50 24 A26 26 0 1 1 26.5 39" fill="none" stroke="#23b5d3" stroke-width="10" stroke-linecap="round"/>
+      <path d="M50 10 L64 24 L50 38 Z" fill="#23b5d3"/>
+      <circle id="anneau-rejouer" cx="50" cy="50" r="46" fill="none" stroke="#ffd34d" stroke-width="6" stroke-dasharray="289" stroke-dashoffset="289" transform="rotate(-90 50 50)"/>
+    </svg>
+  </button>
+</section>
+
+<!-- Coin parent -->
+<section id="ecran-parent" class="ecran parent" aria-label="Coin parent">
+  <div class="panneau">
+    <div class="panneau-tete">
+      <h2>Coin parent</h2>
+      <button id="btn-fermer-parent" class="btn-texte">Fermer</button>
+    </div>
+    <label class="ligne">Prénom de l'enfant
+      <input id="champ-prenom" type="text" autocomplete="off" autocapitalize="characters" maxlength="20" placeholder="Reste sur cet appareil">
+    </label>
+    <label class="ligne">Prénom de la petite sœur
+      <input id="champ-petite" type="text" autocomplete="off" autocapitalize="words" maxlength="20" placeholder="Reste sur cet appareil">
+    </label>
+    <label class="ligne">Nom du chien
+      <input id="champ-chien" type="text" autocomplete="off" autocapitalize="words" maxlength="20" placeholder="Reste sur cet appareil">
+    </label>
+    <p class="aide">Ces noms restent sur cet appareil seulement. Ils ne sont jamais envoyés ni mis en ligne. La voix les dit quand on touche un membre de la famille.</p>
+    <div class="ligne">Son
+      <button id="btn-son" class="btn-bascule" aria-pressed="true">Activé</button>
+    </div>
+    <label class="ligne">Pause proposée après
+      <select id="choix-pause"><option value="5">5 minutes</option><option value="8">8 minutes</option><option value="10">10 minutes</option></select>
+    </label>
+    <label class="ligne">Affichage
+      <select id="choix-qualite"><option value="auto">Île dessinée (recommandée)</option><option value="3d">Île en 3D (essai)</option></select>
+    </label>
+    <label class="ligne">Voix
+      <select id="choix-voix"></select>
+    </label>
+    <button id="btn-test-voix" class="btn-texte">Essayer la voix</button>
+    <h3>Progression</h3>
+    <div id="tableau-progres"></div>
+    <h3>Temps de jeu</h3>
+    <div id="temps-jeu"></div>
+    <h3>Appareil</h3>
+    <div id="infos-appareil"></div>
+    <div class="actions-parent">
+      <button id="btn-continuer" class="btn-texte fort">Reprendre le jeu</button>
+      <button id="btn-zero" class="btn-texte danger">Remise à zéro (appui long)</button>
+    </div>
+  </div>
+</section>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script src="js/three.min.js"></script>
+<script src="js/lettres.js"></script>
+<script src="js/trace.js"></script>
+<script src="js/voix.js"></script>
+<script src="js/decor2d.js"></script>
+<script src="js/ile3d.js"></script>
+<script src="js/geo-sxm.js"></script>
+<script src="js/perso.js"></script>
+<script src="js/aventure.js"></script>
+<script src="js/garderobe.js"></script>
+<script src="js/jeu.js"></script>
+</body>
+</html>
