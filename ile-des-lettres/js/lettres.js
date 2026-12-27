@@ -116,7 +116,8 @@
       'Je descends tout droit. Puis je fais trois petits traits : en haut, au milieu, et en bas.',
       [m('étoile de mer', 'plage', 'etoile', 'l\'étoile de mer', 'L\'étoile de mer a cinq bras.'),
         m('éponge', 'lagon', 'eponge', 'l\'éponge', 'L\'éponge de mer vit au fond de l\'eau.'),
-        m('échelle', 'hotel', 'echelle', 'l\'échelle', 'On sort de la piscine par la petite échelle.')]),
+        m('échelle', 'hotel', 'echelle', 'l\'échelle', 'On sort de la piscine par la petite échelle.'),
+        m('épuisette', 'mangrove', 'epuisette', 'l\'épuisette', 'Avec l\'épuisette, on attrape des petits poissons, puis on les remet dans l\'eau.')]),
 
     F: lettre('F', 'F',
       [[[30, 10], [30, 90]], [[30, 10], [72, 10]], [[30, 50], [62, 50]]],
@@ -146,6 +147,7 @@
       [m('hublot', 'port', 'hublot', 'le hublot', 'Le hublot, c\'est la petite fenêtre ronde du bateau.'),
         m('hamac', 'hotel', 'hamac', 'le hamac', 'Dans le hamac, on se balance doucement.'),
         m('homard', 'restaurant', 'homard', 'le homard', 'Le homard a de grosses pinces.'),
+        m('huître', 'mangrove', 'huitre', 'l\'huître', 'Dans la mangrove, les huîtres s\'accrochent aux racines des arbres.'),
         m('hélicoptère', 'sommet', 'helico', 'l\'hélicoptère', 'L\'hélicoptère vole au-dessus des collines.')]),
 
     I: lettre('I', 'I',
@@ -232,6 +234,7 @@
       ['P', 'B', 'K', 'A'], 'Elle fait rrr.',
       'Je descends tout droit. Je reviens en haut et je fais un petit ventre. Puis je fais une jambe en bas.',
       [m('rocher', 'port', 'rocher', 'le rocher', 'Le rocher est chaud au soleil. L\'iguane adore ça.'),
+        m('rainette', 'mangrove', 'rainette', 'la rainette', 'La rainette est une toute petite grenouille. Elle chante le soir.'),
         m('raie', 'pinel', 'raie', 'la raie', 'Près de l\'îlet Pinel, on peut voir des raies glisser dans l\'eau.'),
         m('requin', 'lagon', 'requin', 'le requin', 'Le petit requin passe loin, il est timide.')]),
 
@@ -392,6 +395,10 @@
     toutTrouveResto: ['Tu as trouvé toutes les lettres du restaurant aujourd\'hui! Bravo!'],
     auCarnaval: ['C\'est le carnaval! Écoute la musique! Des lettres sont cachées partout. Touche ce que tu vois!', 'Le carnaval! Cherche les lettres cachées.'],
     toutTrouveCarnaval: ['Tu as trouvé toutes les lettres du carnaval aujourd\'hui! Bravo!'],
+    aLHotel: ['On est à l\'hôtel de la Baie Longue! Le soleil se couche. Des lettres sont cachées autour de la piscine. Touche ce que tu vois!', 'L\'hôtel! Cherche les lettres cachées.'],
+    toutTrouveHotel: ['Tu as trouvé toutes les lettres de l\'hôtel aujourd\'hui! Bravo!'],
+    aLaMangrove: ['On est dans la mangrove! Chut, écoute les oiseaux. Des lettres sont cachées dans l\'eau et dans les arbres. Touche ce que tu vois!', 'La mangrove! Cherche les lettres cachées.'],
+    toutTrouveMangrove: ['Tu as trouvé toutes les lettres de la mangrove aujourd\'hui! Bravo!'],
     aPinel: ['L\'île aux trésors! Touche un trésor pour jouer avec sa lettre.'],
     pinelVide: ['L\'île aux trésors est encore vide. Trace l\'iguane, le voilier ou le yacht au port, et ils viendront ici!'],
     beau: ['Oh, c\'est beau!', 'Wow, quel style!', 'Ça te va bien!', 'Super choix!'],
