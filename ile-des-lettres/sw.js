@@ -1,5 +1,5 @@
 /* L'île des lettres : fonctionnement hors ligne, limité à ce dossier. */
-var VERSION = 'ile-des-lettres-v8';
+var VERSION = 'ile-des-lettres-v9';
 var FICHIERS = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'js/three.min.js', 'js/lettres.js', 'js/trace.js', 'js/voix.js', 'js/decor2d.js', 'js/ile3d.js', 'js/geo-sxm.js', 'js/perso.js', 'js/aventure.js', 'js/garderobe.js', 'js/jeu.js',

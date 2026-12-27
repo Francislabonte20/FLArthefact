@@ -492,13 +492,13 @@
   var reecouter = function () {};
 
   /* ===================== Le monde libre ===================== */
-  /* ici : 'carte', 'port', 'plage', 'pinel', 'boutique', 'lettre' ou 'sieste'. Les scènes à lettres cachées : port, plage, restaurant, carnaval, hôtel et mangrove. */
+  /* ici : 'carte', 'port', 'plage', 'pinel', 'boutique', 'lettre' ou 'sieste'. Les scènes à lettres cachées : port, plage, restaurant, carnaval, hôtel, mangrove, lagon et sommet. */
   var ici = 'carte', retourLieu = 'port', occupe = false, revelees = {}, premierToucher = true;
   var rejouerLibre = false;   /* la flèche de la pause demande toujours un appui long (adulte) */
-  var PRIX_LIEUX = { pinel: 4, plage: 6, restaurant: 8, carnaval: 10, hotel: 12, mangrove: 14 };
-  var NOMS_LIEUX = { pinel: 'l\'île aux trésors', plage: 'la plage', restaurant: 'le restaurant de Grand-Case', carnaval: 'le carnaval', hotel: 'l\'hôtel', mangrove: 'la mangrove' };
-  var SCENES = { port: 'auPort', plage: 'aPlage', restaurant: 'auResto', carnaval: 'auCarnaval', hotel: 'aLHotel', mangrove: 'aLaMangrove' };   /* lieu : phrase d'arrivée */
-  var FINS = { port: 'toutTrouve', plage: 'toutTrouvePlage', restaurant: 'toutTrouveResto', carnaval: 'toutTrouveCarnaval', hotel: 'toutTrouveHotel', mangrove: 'toutTrouveMangrove' };   /* lieu : phrase quand tout est trouvé */
+  var PRIX_LIEUX = { pinel: 4, plage: 6, restaurant: 8, carnaval: 10, hotel: 12, mangrove: 14, lagon: 16, sommet: 18 };
+  var NOMS_LIEUX = { pinel: 'l\'île aux trésors', plage: 'la plage', restaurant: 'le restaurant de Grand-Case', carnaval: 'le carnaval', hotel: 'l\'hôtel', mangrove: 'la mangrove', lagon: 'le lagon', sommet: 'le sommet' };
+  var SCENES = { port: 'auPort', plage: 'aPlage', restaurant: 'auResto', carnaval: 'auCarnaval', hotel: 'aLHotel', mangrove: 'aLaMangrove', lagon: 'auLagon', sommet: 'auSommet' };   /* lieu : phrase d'arrivée */
+  var FINS = { port: 'toutTrouve', plage: 'toutTrouvePlage', restaurant: 'toutTrouveResto', carnaval: 'toutTrouveCarnaval', hotel: 'toutTrouveHotel', mangrove: 'toutTrouveMangrove', lagon: 'toutTrouveLagon', sommet: 'toutTrouveSommet' };   /* lieu : phrase quand tout est trouvé */
   function estScene(id) { return !!SCENES[id]; }
   var TRESORS = { iguane: 'I', voilier: 'V', yacht: 'Y' };   /* ils rejoignent l'île aux trésors une fois leur lettre tracée */
   var CHIFFRES = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
