@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Liste d'achats Saint-Martin</title>
+<meta name="claude:search" content="Une liste de préparatifs et d'achats pour des vacances de famille sous le soleil. On coche les tâches faites et les articles achetés et on en ajoute de nouveaux par section. Style affiche tropicale avec mer turquoise, soleil et palmier. Aussi appelée liste de voyage ou liste de magasinage avant le départ.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8ec,#0b2a33);--ink:light-dark(#0d3b45,#eafaf7);--sea:#0fb5ae;--deep:light-dark(#087e86,#13c7bf);--sun:#ffb703;--coral:#ff6b5b;--card:light-dark(#ffffff,#103a45);--line:light-dark(#f1e2c6,#1f5663)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{position:relative;background:linear-gradient(180deg,#5fd4e8 0%,var(--sea) 60%,#0a8f95 100%);color:#fff;padding:32px 16px 96px;overflow:hidden}
+header svg{position:absolute;inset:auto 0 0 0;width:100%;height:auto;display:block}
+.hin{position:relative;max-width:760px;margin:0 auto}
+h1{font:800 clamp(34px,8vw,52px)/1.05 "Baloo 2",sans-serif;margin:0 0 8px}
+header p{margin:0;font-weight:700;opacity:.95}
+.sun{position:absolute;right:6%;top:18px;width:90px;height:90px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 14px #ffb70344,0 0 0 30px #ffb70322}
+main{max-width:760px;margin:-40px auto 40px;padding:0 16px;position:relative}
+.prog{background:var(--card);border-radius:18px;padding:14px 18px;margin-bottom:18px;box-shadow:0 6px 20px #0d3b4522}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--coral);width:0;transition:width .3s}
+section{background:var(--card);border-radius:18px;padding:16px 18px;margin-bottom:16px;box-shadow:0 6px 20px #0d3b4518;border-top:6px solid var(--c)}
+h2 em{float:right;font:700 15px Nunito,sans-serif;opacity:.7;font-style:normal}section.full h2::after{content:' ✓'}
+h2{font:700 24px/1.1 "Baloo 2",sans-serif;margin:0 0 10px;color:var(--c)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line)}
+li label{flex:1;display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+li input{width:24px;height:24px;accent-color:var(--c);flex:none}
+li.done span{text-decoration:line-through;opacity:.5}
+li button{background:none;border:0;color:var(--ink);opacity:.4;font-size:20px;width:44px;height:44px;cursor:pointer}
+li.empty{color:var(--ink);opacity:.35;font-style:italic;min-height:44px}
+form{display:flex;gap:8px;margin-top:12px}
+form input{flex:1;font:16px Nunito,sans-serif;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink)}
+form button{font:700 16px Nunito,sans-serif;padding:0 18px;min-height:44px;border-radius:12px;border:0;background:var(--c);color:#fff;cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+small{display:block;text-align:center;opacity:.6;margin-top:8px}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style></head><body>
+<header><div class="sun"></div><div class="hin"><h1>Départ pour<br>Saint-Martin</h1><p>Ce qu'il reste à faire et à acheter avant le soleil</p></div>
+<svg viewBox="0 0 800 110" preserveAspectRatio="none"><path d="M0 60 Q100 30 200 55 T400 55 T600 50 T800 55 V110 H0Z" fill="#f6d58e"/><path d="M0 80 Q200 60 400 80 T800 78 V110 H0Z" fill="var(--bg)"/><g transform="translate(90 10)"><path d="M30 80 Q26 45 38 10" stroke="#6b4423" stroke-width="7" fill="none" stroke-linecap="round"/><g fill="#1f8a4c"><path d="M38 10 Q10 0 -8 18 Q15 8 38 14Z"/><path d="M38 10 Q62 -4 84 14 Q60 6 38 14Z"/><path d="M38 10 Q30 -14 52 -22 Q40 -6 40 12Z"/><path d="M38 12 Q14 24 4 44 Q20 26 40 16Z"/><path d="M38 12 Q64 22 72 44 Q56 26 38 16Z"/></g></g></svg></header>
+<main>
+<div class="prog"><strong id="cnt">0 sur 0 fait</strong><div class="bar"><i id="pb"></i></div></div>
+<div id="secs"></div>
+<small>Les cases cochées et les articles ajoutés restent sur cet appareil.</small>
+</main>
+<script>
+{
+const K='sxm-liste-v1';
+const base=[
+ {id:'av',t:'À faire avant de partir',c:'#7b4dff',items:['Finir les valises des adultes','Finir les valises des enfants','Remplir les papiers pour le départ','Choisir les jouets qu\'on apporte','Apporter les passeports']},
+ {id:'vet',t:'Vêtements et accessoires',c:'#0a9a94',items:['Sandales pour Ariel','Lunettes de soleil pour Mel','Lunettes de soleil pour Frank']},
+ {id:'pf',t:'Produits en petit format',c:'#ff6b5b',items:[]},
+ {id:'aut',t:'Autres',c:'#e09b00',items:[]}
+];
+let s;
+try{s=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!s||!Array.isArray(s.secs))s={secs:[]};
+for(const b of base)if(!s.secs.find(x=>x.id===b.id))s.secs.push({id:b.id,items:b.items.map((n,i)=>({id:b.id+i,n,d:false}))});
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}};
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const el=document.getElementById('secs');
+function draw(){
+ el.innerHTML=base.map(b=>{const sec=s.secs.find(x=>x.id===b.id);const dn=sec.items.filter(x=>x.d).length;return `<section style="--c:${b.c}" class="${sec.items.length&&dn===sec.items.length?'full':''}"><h2>${b.t}<em>${sec.items.length?dn+' / '+sec.items.length:''}</em></h2><ul>${sec.items.length?sec.items.map(it=>`<li class="${it.d?'done':''}"><label><input type="checkbox" data-s="${b.id}" data-i="${it.id}" ${it.d?'checked':''}><span>${esc(it.n)}</span></label><button data-del="${it.id}" data-s="${b.id}" aria-label="Retirer">×</button></li>`).join(''):'<li class="empty">Rien encore, ajoute ce qu\'il te faut</li>'}</ul><form data-s="${b.id}"><input id="add-${b.id}" placeholder="Ajouter un article" aria-label="Ajouter un article à ${b.t}"><button>Ajouter</button></form></section>`}).join('');
+ const all=s.secs.flatMap(x=>x.items),d=all.filter(x=>x.d).length;
+ document.getElementById('cnt').textContent=`${d} sur ${all.length} de fait${d===all.length&&all.length?' : bon voyage!':''}`;
+ document.getElementById('pb').style.width=(all.length?d/all.length*100:0)+'%';
+}
+el.addEventListener('change',e=>{const t=e.target;if(t.type!=='checkbox')return;const it=s.secs.find(x=>x.id===t.dataset.s).items.find(x=>x.id===t.dataset.i);it.d=t.checked;save();draw()});
+el.addEventListener('click',e=>{const t=e.target.closest('[data-del]');if(!t)return;const sec=s.secs.find(x=>x.id===t.dataset.s);sec.items=sec.items.filter(x=>x.id!==t.dataset.del);save();draw()});
+el.addEventListener('submit',e=>{e.preventDefault();const f=e.target,inp=f.querySelector('input'),v=inp.value.trim();if(!v)return;const sec=s.secs.find(x=>x.id===f.dataset.s);sec.items.push({id:f.dataset.s+Date.now(),n:v,d:false});save();draw();document.getElementById('add-'+f.dataset.s)?.focus()});
+draw();
+}
+</script>
+</body></html>
