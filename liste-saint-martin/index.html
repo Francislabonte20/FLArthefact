@@ -38,7 +38,7 @@ form button{font:700 16px Nunito,sans-serif;padding:0 18px;min-height:44px;borde
 .cd span i{font:700 12px Nunito,sans-serif;font-style:normal;margin-top:4px}
 .pill{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:99px;font:700 13px Nunito,sans-serif;color:#fff;background:linear-gradient(180deg,#ffffff55,#fff0 50%),var(--pc,#6aa);box-shadow:inset 0 -2px 0 #0002,0 2px 6px #0002;white-space:nowrap;border:0;min-height:32px;cursor:pointer}
 .pill.late{--pc:#e5383b}.pill.soon{--pc:#f08c00}.pill.ok{--pc:#2b9348}.pill.none{--pc:light-dark(#b9c4c7,#3d6470);color:light-dark(#35525a,#d7ecef)}
-.pill input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+.pill{position:relative}.pill input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;padding:0;border:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none}
 li input[type=checkbox]{appearance:none;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e6eef0 60%,#c9d6d9);box-shadow:inset 0 -3px 0 #0001,0 2px 5px #0003;cursor:pointer;transition:transform .15s}
 li input[type=checkbox]:checked{background:radial-gradient(circle at 35% 30%,#ffffffaa,#fff0 45%),var(--c);box-shadow:inset 0 -3px 0 #0003,0 2px 6px #0003}
 li input[type=checkbox]:checked::after{content:'✓';display:block;color:#fff;font:800 17px/28px Nunito;text-align:center}
@@ -95,7 +95,8 @@ function draw(){
  document.getElementById('cnt').textContent=`${d} sur ${all.length} de fait${d===all.length&&all.length?' : bon voyage!':''}`;
  document.getElementById('pb').style.width=(all.length?d/all.length*100:0)+'%';
 }
-el.addEventListener('change',e=>{const t=e.target;if(t.dataset.date){const it=s.secs.find(x=>x.id===t.dataset.s).items.find(x=>x.id===t.dataset.date);it.dt=t.value||'';save();draw();return}if(t.type!=='checkbox')return;const it=s.secs.find(x=>x.id===t.dataset.s).items.find(x=>x.id===t.dataset.i);if(t.dataset.z){it.sub.find(z=>z.id===t.dataset.z).d=t.checked;if(it.sub.length&&it.sub.every(z=>z.d))it.d=true}else it.d=t.checked;save();draw()});
+el.addEventListener('change',e=>{const t=e.target;if(t.dataset.date){const it=s.secs.find(x=>x.id===t.dataset.s).items.find(x=>x.id===t.dataset.date);it.dt=t.value||'';save();if(document.activeElement!==t)draw();return}if(t.type!=='checkbox')return;const it=s.secs.find(x=>x.id===t.dataset.s).items.find(x=>x.id===t.dataset.i);if(t.dataset.z){it.sub.find(z=>z.id===t.dataset.z).d=t.checked;if(it.sub.length&&it.sub.every(z=>z.d))it.d=true}else it.d=t.checked;save();draw()});
+el.addEventListener('focusout',e=>{if(e.target.dataset&&e.target.dataset.date)setTimeout(draw,0)});
 el.addEventListener('click',e=>{const g=e.target.closest('[data-tog]');if(g){const k=g.dataset.tog;open.has(k)?open.delete(k):open.add(k);draw();if(open.has(k))document.getElementById('add-'+k)?.focus();return}const t=e.target.closest('[data-del]');if(!t)return;const sec=s.secs.find(x=>x.id===t.dataset.s);if(t.dataset.p){const it=sec.items.find(x=>x.id===t.dataset.p);it.sub=it.sub.filter(z=>z.id!==t.dataset.del)}else sec.items=sec.items.filter(x=>x.id!==t.dataset.del);save();draw()});
 el.addEventListener('submit',e=>{e.preventDefault();const f=e.target,inp=f.querySelector('input'),v=inp.value.trim();if(!v)return;const sec=s.secs.find(x=>x.id===f.dataset.s);if(f.dataset.p){const it=sec.items.find(x=>x.id===f.dataset.p);it.sub.push({id:'z'+Date.now(),n:v,d:false});it.d=false}else sec.items.push({id:f.dataset.s+Date.now(),n:v,d:false,sub:[]});save();draw();document.getElementById('add-'+(f.dataset.p||f.dataset.s))?.focus()});
 draw();cd();
