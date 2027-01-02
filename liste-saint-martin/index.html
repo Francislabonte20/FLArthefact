@@ -22,10 +22,10 @@ section{background:var(--card);border-radius:18px;padding:16px 18px;margin-botto
 h2 em{float:right;font:700 15px Nunito,sans-serif;opacity:.7;font-style:normal}section.full h2::after{content:' ✓'}
 h2{font:700 24px/1.1 "Baloo 2",sans-serif;margin:0 0 10px;color:var(--c)}
 ul{list-style:none;margin:0;padding:0}
-li{display:flex;align-items:center;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line)}
+li{padding:6px 0;border-bottom:1px dashed var(--line)}.row{display:flex;align-items:center;gap:6px}.cnt{font-size:13px;opacity:.6}.tog{font-size:18px!important;opacity:.7!important;color:var(--c)!important}.sub{margin:4px 0 8px 36px;padding:6px 12px;border-left:3px solid var(--c);background:light-dark(#fdf6ea,#0d3340);border-radius:0 12px 12px 0}.sub li:last-child{border-bottom:0}.sub form{margin-top:6px}
 li label{flex:1;display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
 li input{width:24px;height:24px;accent-color:var(--c);flex:none}
-li.done span{text-decoration:line-through;opacity:.5}
+li.done>.row span{text-decoration:line-through;opacity:.5}
 li button{background:none;border:0;color:var(--ink);opacity:.4;font-size:20px;width:44px;height:44px;cursor:pointer}
 li.empty{color:var(--ink);opacity:.35;font-style:italic;min-height:44px}
 form{display:flex;gap:8px;margin-top:12px}
@@ -46,7 +46,7 @@ small{display:block;text-align:center;opacity:.6;margin-top:8px}
 {
 const K='sxm-liste-v1';
 const base=[
- {id:'av',t:'À faire avant de partir',c:'#7b4dff',items:['Finir les valises des adultes','Finir les valises des enfants','Remplir les papiers pour le départ','Choisir les jouets qu\'on apporte','Apporter les passeports']},
+ {id:'av',t:'À faire avant de partir',c:'#7b4dff',items:['Finir les valises des adultes','Finir les valises des enfants','Remplir les papiers pour le départ','Choisir les jouets qu\'on apporte','Apporter les passeports','Préparer la pochette de toilette']},
  {id:'vet',t:'Vêtements et accessoires',c:'#0a9a94',items:['Sandales pour Ariel','Lunettes de soleil pour Mel','Lunettes de soleil pour Frank']},
  {id:'pf',t:'Produits en petit format',c:'#ff6b5b',items:[]},
  {id:'aut',t:'Autres',c:'#e09b00',items:[]}
@@ -55,18 +55,21 @@ let s;
 try{s=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!s||!Array.isArray(s.secs))s={secs:[]};
 for(const b of base)if(!s.secs.find(x=>x.id===b.id))s.secs.push({id:b.id,items:b.items.map((n,i)=>({id:b.id+i,n,d:false}))});
+if((s.v|0)<2){const av=s.secs.find(x=>x.id==='av');if(av&&!av.items.some(x=>/pochette/i.test(x.n)))av.items.push({id:'av-poch',n:'Préparer la pochette de toilette',d:false});s.v=2}
+for(const x of s.secs)for(const it of x.items){if(!Array.isArray(it.sub))it.sub=[];}
+const open=new Set();
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}};
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const el=document.getElementById('secs');
 function draw(){
- el.innerHTML=base.map(b=>{const sec=s.secs.find(x=>x.id===b.id);const dn=sec.items.filter(x=>x.d).length;return `<section style="--c:${b.c}" class="${sec.items.length&&dn===sec.items.length?'full':''}"><h2>${b.t}<em>${sec.items.length?dn+' / '+sec.items.length:''}</em></h2><ul>${sec.items.length?sec.items.map(it=>`<li class="${it.d?'done':''}"><label><input type="checkbox" data-s="${b.id}" data-i="${it.id}" ${it.d?'checked':''}><span>${esc(it.n)}</span></label><button data-del="${it.id}" data-s="${b.id}" aria-label="Retirer">×</button></li>`).join(''):'<li class="empty">Rien encore, ajoute ce qu\'il te faut</li>'}</ul><form data-s="${b.id}"><input id="add-${b.id}" placeholder="Ajouter un article" aria-label="Ajouter un article à ${b.t}"><button>Ajouter</button></form></section>`}).join('');
+ el.innerHTML=base.map(b=>{const sec=s.secs.find(x=>x.id===b.id);const dn=sec.items.filter(x=>x.d).length;return `<section style="--c:${b.c}" class="${sec.items.length&&dn===sec.items.length?'full':''}"><h2>${b.t}<em>${sec.items.length?dn+' / '+sec.items.length:''}</em></h2><ul>${sec.items.length?sec.items.map(it=>`<li class="${it.d?'done':''}"><div class="row"><label><input type="checkbox" data-s="${b.id}" data-i="${it.id}" ${it.d?'checked':''}><span>${esc(it.n)}</span></label>${it.sub.length?`<b class="cnt">${it.sub.filter(z=>z.d).length}/${it.sub.length}</b>`:''}<button class="tog" data-tog="${it.id}" aria-expanded="${open.has(it.id)}" aria-label="Ouvrir la liste de ${esc(it.n)}">${open.has(it.id)?'▾':'▸'}</button><button data-del="${it.id}" data-s="${b.id}" aria-label="Retirer">×</button></div>${open.has(it.id)?`<div class="sub"><ul>${it.sub.map(z=>`<li class="${z.d?'done':''}"><div class="row"><label><input type="checkbox" data-s="${b.id}" data-i="${it.id}" data-z="${z.id}" ${z.d?'checked':''}><span>${esc(z.n)}</span></label><button data-del="${z.id}" data-s="${b.id}" data-p="${it.id}" aria-label="Retirer">×</button></div></li>`).join('')||'<li class="empty">Liste vide, ajoute ce qu\'il faut</li>'}</ul><form data-s="${b.id}" data-p="${it.id}"><input id="add-${it.id}" placeholder="Ajouter dans ${esc(it.n)}" aria-label="Ajouter dans ${esc(it.n)}"><button>Ajouter</button></form></div>`:''}</li>`).join(''):'<li class="empty">Rien encore, ajoute ce qu\'il te faut</li>'}</ul><form data-s="${b.id}"><input id="add-${b.id}" placeholder="Ajouter un article" aria-label="Ajouter un article à ${b.t}"><button>Ajouter</button></form></section>`}).join('');
  const all=s.secs.flatMap(x=>x.items),d=all.filter(x=>x.d).length;
  document.getElementById('cnt').textContent=`${d} sur ${all.length} de fait${d===all.length&&all.length?' : bon voyage!':''}`;
  document.getElementById('pb').style.width=(all.length?d/all.length*100:0)+'%';
 }
-el.addEventListener('change',e=>{const t=e.target;if(t.type!=='checkbox')return;const it=s.secs.find(x=>x.id===t.dataset.s).items.find(x=>x.id===t.dataset.i);it.d=t.checked;save();draw()});
-el.addEventListener('click',e=>{const t=e.target.closest('[data-del]');if(!t)return;const sec=s.secs.find(x=>x.id===t.dataset.s);sec.items=sec.items.filter(x=>x.id!==t.dataset.del);save();draw()});
-el.addEventListener('submit',e=>{e.preventDefault();const f=e.target,inp=f.querySelector('input'),v=inp.value.trim();if(!v)return;const sec=s.secs.find(x=>x.id===f.dataset.s);sec.items.push({id:f.dataset.s+Date.now(),n:v,d:false});save();draw();document.getElementById('add-'+f.dataset.s)?.focus()});
+el.addEventListener('change',e=>{const t=e.target;if(t.type!=='checkbox')return;const it=s.secs.find(x=>x.id===t.dataset.s).items.find(x=>x.id===t.dataset.i);if(t.dataset.z){it.sub.find(z=>z.id===t.dataset.z).d=t.checked;if(it.sub.length&&it.sub.every(z=>z.d))it.d=true}else it.d=t.checked;save();draw()});
+el.addEventListener('click',e=>{const g=e.target.closest('[data-tog]');if(g){const k=g.dataset.tog;open.has(k)?open.delete(k):open.add(k);draw();if(open.has(k))document.getElementById('add-'+k)?.focus();return}const t=e.target.closest('[data-del]');if(!t)return;const sec=s.secs.find(x=>x.id===t.dataset.s);if(t.dataset.p){const it=sec.items.find(x=>x.id===t.dataset.p);it.sub=it.sub.filter(z=>z.id!==t.dataset.del)}else sec.items=sec.items.filter(x=>x.id!==t.dataset.del);save();draw()});
+el.addEventListener('submit',e=>{e.preventDefault();const f=e.target,inp=f.querySelector('input'),v=inp.value.trim();if(!v)return;const sec=s.secs.find(x=>x.id===f.dataset.s);if(f.dataset.p){const it=sec.items.find(x=>x.id===f.dataset.p);it.sub.push({id:'z'+Date.now(),n:v,d:false});it.d=false}else sec.items.push({id:f.dataset.s+Date.now(),n:v,d:false,sub:[]});save();draw();document.getElementById('add-'+(f.dataset.p||f.dataset.s))?.focus()});
 draw();
 }
 </script>
