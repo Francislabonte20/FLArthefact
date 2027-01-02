@@ -107,9 +107,11 @@ if(!s.m4){s.m4=1;s.x=s.x||{};const def=new Map();
 s.x=s.x||{};
 // trousse de crème solaire (ids fixes pour ne pas la dédoubler entre appareils)
 {const av=s.p.famille&&s.p.famille.secs.find(x=>x.id==='av');
- if(av&&!av.items.some(x=>x.id==='famille-sol')&&!s.x['famille-sol']){
-  const L=['Anthelios Dermo-Kids 50+ (La Roche-Posay)','Lait minéral très haute protection (Avène)','Photoderm Kids Mineral 50+ (Bioderma)','Spray 50+ (Avène)','Bâton solaire transparent 50+','Ultra Sun Protection 50+ (Shiseido), petit format','2 crèmes Shiseido bleues','Anthelios XL 60 visage (La Roche-Posay)','Aérosol solaire (à acheter)'];
-  av.items.push({id:'famille-sol',n:'Préparer la trousse de crème solaire',d:false,dt:'',u:1,o:av.items.length,sub:L.map((n,i)=>({id:'sol-z'+i,n,d:false,u:1,o:i}))})}}
+ const L=['Anthelios Dermo-Kids 50+ (La Roche-Posay)','Lait minéral très haute protection (Avène)','Photoderm Kids Mineral 50+ (Bioderma)','Spray 50+ (Avène)','Bâton solaire transparent 50+','Ultra Sun Protection 50+ (Shiseido), petit format','2 crèmes Shiseido bleues','Anthelios XL 60 visage (La Roche-Posay)','Aérosol solaire (à acheter)','Baume à lèvres','Après-soleil'];
+ if(av&&!s.x['famille-sol']){let it=av.items.find(x=>x.id==='famille-sol');
+  if(!it){it={id:'famille-sol',n:'Préparer la trousse de crème solaire',d:false,dt:'',u:1,o:av.items.length,sub:[]};av.items.push(it)}
+  it.sub.forEach(z=>{const i=+z.id.slice(5);if((z.id==='sol-z9'||z.id==='sol-z10')&&/à acheter/.test(z.n)){z.n=L[i];z.u=Math.max(z.u||0,2)}});
+  L.forEach((n,i)=>{const id='sol-z'+i;if(!it.sub.some(z=>z.id===id)&&!s.x[id]){it.sub.push({id,n,d:false,u:1,o:i});it.d=false}})}}
 // ---- fusion article par article (le plus récent gagne, les retraits l'emportent sur les anciens changements)
 const ORD=new Map();PAGES.forEach((p,i)=>{ORD.set(p.id,i);p.secs.forEach((c,j)=>ORD.set(p.id+'/'+c.id,j))});
 const byOrd=pre=>(a,b)=>{const x=ORD.get(pre+a)??999,y=ORD.get(pre+b)??999;return x-y||(a<b?-1:a>b?1:0)};
