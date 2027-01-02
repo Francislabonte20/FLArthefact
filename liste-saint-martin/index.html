@@ -67,13 +67,13 @@ form button{font:800 16px Nunito,sans-serif;padding:0 18px;min-height:44px;borde
 const K='sxm-liste-v2',OLD='sxm-liste-v1';
 const B=['Shorts','T-shirts','Maillot de bain','Sous-vêtements','Bas','Pyjama','Chapeau ou casquette','Sandales','Vêtement chaud pour l\'avion'];
 const P=[
- {id:'francis',n:'Francis',c:'#0a8f95',buy:['Lunettes de soleil']},
- {id:'melissa',n:'Melissa',c:'#e0457b',buy:['Lunettes de soleil']},
- {id:'ivy',n:'Ivy',c:'#7b4dff',buy:[]},
- {id:'ariel',n:'Ariel',c:'#f08c00',buy:['Sandales']}
+ {id:'francis',n:'Francis',c:'#0a8f95',buy:['Lunettes de soleil','Casquette','Sandales de plage']},
+ {id:'melissa',n:'Melissa',c:'#e0457b',buy:['Lunettes de soleil','Chapeau de plage','Paréo ou robe de plage']},
+ {id:'ivy',n:'Ivy',c:'#7b4dff',buy:['Lunettes de soleil pour enfant','Chandail anti-UV','Jouets de plage']},
+ {id:'ariel',n:'Ariel',c:'#f08c00',buy:['Sandales','Chapeau de soleil pour enfant','Chandail anti-UV']}
 ];
 const FAM={id:'famille',n:'Famille',c:'#2b9348',secs:[
- {id:'av',t:'À faire avant de partir',items:['Finir les valises des adultes','Finir les valises des enfants','Remplir les papiers pour le départ','Choisir les jouets qu\'on apporte','Apporter les passeports','Préparer la pochette de toilette']},
+ {id:'av',t:'À faire avant de partir',items:['Remplir les papiers pour le départ','Choisir les jouets qu\'on apporte','Apporter les passeports','Préparer la pochette de toilette','Apporter la poussette parapluie']},
  {id:'pf',t:'Produits en petit format',items:[]},
  {id:'aut',t:'Autres',items:[]}]};
 const PAGES=[...P.map(p=>({id:p.id,n:p.n,c:p.c,secs:[{id:'val',t:'Dans la valise',items:B},{id:'ach',t:'À acheter',items:p.buy}]})),FAM];
@@ -84,6 +84,11 @@ if(!s||typeof s!=='object'||!s.p){s={p:{}};
  if(o&&Array.isArray(o.secs))s.p.famille={secs:o.secs.filter(x=>x.id!=='vet').map(x=>({id:x.id,items:x.items.map(it=>({sub:[],dt:'',...it}))}))};
 }
 for(const pg of PAGES){s.p[pg.id]=s.p[pg.id]||{secs:[]};for(const sc of pg.secs)if(!s.p[pg.id].secs.find(x=>x.id===sc.id))s.p[pg.id].secs.push({id:sc.id,items:mk(pg.id,sc.id,sc.items)});for(const x of s.p[pg.id].secs)for(const it of x.items){if(!Array.isArray(it.sub))it.sub=[];it.dt=it.dt||''}}
+if(!s.m3){s.m3=1;
+ for(const p of P){const a=s.p[p.id].secs.find(x=>x.id==='ach');for(const [i,n] of p.buy.entries())if(!a.items.some(x=>x.n===n))a.items.push({id:p.id+'-achm'+i,n,d:false,dt:'',sub:[]})}
+ const av=s.p.famille.secs.find(x=>x.id==='av');av.items=av.items.filter(x=>!/^Finir les valises des (adultes|enfants)$/.test(x.n));
+ if(!av.items.some(x=>x.n==='Apporter la poussette parapluie'))av.items.push({id:'famille-avm0',n:'Apporter la poussette parapluie',d:false,dt:'',sub:[]});
+ try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}};
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEP=new Date(2027,0,15);
