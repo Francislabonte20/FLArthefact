@@ -105,6 +105,11 @@ if(!s.m4){s.m4=1;s.x=s.x||{};const def=new Map();
  for(const id of def.keys())if(!seen.has(id))s.x[id]=Math.max(s.x[id]||0,1);
 }
 s.x=s.x||{};
+// trousse de crème solaire (ids fixes pour ne pas la dédoubler entre appareils)
+{const av=s.p.famille&&s.p.famille.secs.find(x=>x.id==='av');
+ if(av&&!av.items.some(x=>x.id==='famille-sol')&&!s.x['famille-sol']){
+  const L=['Anthelios Dermo-Kids 50+ (La Roche-Posay)','Lait minéral très haute protection (Avène)','Photoderm Kids Mineral 50+ (Bioderma)','Spray 50+ (Avène)','Bâton solaire transparent 50+','Ultra Sun Protection 50+ (Shiseido), petit format','2 crèmes Shiseido bleues','Anthelios XL 60 visage (La Roche-Posay)','Aérosol solaire (à acheter)'];
+  av.items.push({id:'famille-sol',n:'Préparer la trousse de crème solaire',d:false,dt:'',u:1,o:av.items.length,sub:L.map((n,i)=>({id:'sol-z'+i,n,d:false,u:1,o:i}))})}}
 // ---- fusion article par article (le plus récent gagne, les retraits l'emportent sur les anciens changements)
 const ORD=new Map();PAGES.forEach((p,i)=>{ORD.set(p.id,i);p.secs.forEach((c,j)=>ORD.set(p.id+'/'+c.id,j))});
 const byOrd=pre=>(a,b)=>{const x=ORD.get(pre+a)??999,y=ORD.get(pre+b)??999;return x-y||(a<b?-1:a>b?1:0)};
