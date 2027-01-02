@@ -57,6 +57,7 @@ form input{flex:1;font:16px Nunito,sans-serif;padding:10px 12px;border-radius:14
 form button{font:800 16px Nunito,sans-serif;padding:0 18px;min-height:44px;border-radius:99px;border:0;background:linear-gradient(180deg,#ffffff44,#fff0 50%),var(--c);color:#fff;cursor:pointer;box-shadow:inset 0 -3px 0 #0002,0 4px 10px #0002}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .note{display:block;text-align:center;opacity:.6;margin-top:10px;font-size:14px}
+.sync{display:flex;justify-content:center;align-items:center;gap:8px;margin:10px auto 0;width:fit-content;max-width:100%;padding:6px 14px;border-radius:99px;font:700 13px Nunito,sans-serif;background:var(--card);box-shadow:0 2px 8px #0d3b4518;text-align:center}.sync::before{content:'';width:10px;height:10px;border-radius:50%;flex:none;background:var(--sun)}.sync.ok::before{background:#2b9348}.sync.off::before{background:#e5383b}.sync.wait::before{animation:pl 1s infinite alternate}@keyframes pl{to{opacity:.3}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <header><div class="sun"></div><div class="hin"><h1>Départ pour<br>Saint-Martin</h1><p>Départ le vendredi 15 janvier 2027</p><div class="cd" id="cd"></div></div>
@@ -65,6 +66,9 @@ form button{font:800 16px Nunito,sans-serif;padding:0 18px;min-height:44px;borde
 <script>
 {
 const K='sxm-liste-v2',OLD='sxm-liste-v1';
+// Partage entre les téléphones : adresse de la base Firebase Realtime Database (gratuite), ex. https://nom-default-rtdb.firebaseio.com. Vide = chaque appareil garde sa liste.
+const DB='https://aibyfrancis-default-rtdb.firebaseio.com';
+const DOC=DB?DB.replace(/\/+$/,'')+'/sxm-liste.json':'';
 const B=['Shorts','T-shirts','Maillot de bain','Sous-vêtements','Bas','Pyjama','Chapeau ou casquette','Sandales','Vêtement chaud pour l\'avion'];
 const P=[
  {id:'francis',n:'Francis',c:'#0a8f95',buy:['Lunettes de soleil','Casquette','Sandales de plage']},
@@ -77,19 +81,70 @@ const FAM={id:'famille',n:'Famille',c:'#2b9348',secs:[
  {id:'pf',t:'Produits en petit format',items:[]},
  {id:'aut',t:'Autres',items:[]}]};
 const PAGES=[...P.map(p=>({id:p.id,n:p.n,c:p.c,secs:[{id:'val',t:'Dans la valise',items:B},{id:'ach',t:'À acheter',items:p.buy}]})),FAM];
-const mk=(pid,sid,arr)=>arr.map((n,i)=>({id:pid+'-'+sid+i,n,d:false,dt:'',sub:[]}));
+const mk=(pid,sid,arr)=>arr.map((n,i)=>({id:pid+'-'+sid+i,n,d:false,dt:'',sub:[],u:0,o:i}));
+let tick=0;const now=()=>tick=Math.max(Date.now(),tick+1);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 let s;try{s=JSON.parse(localStorage.getItem(K))}catch(e){}
-if(!s||typeof s!=='object'||!s.p){s={p:{}};
+if(!s||typeof s!=='object'||!s.p){s={p:{},m4:1};
  let o;try{o=JSON.parse(localStorage.getItem(OLD))}catch(e){}
- if(o&&Array.isArray(o.secs))s.p.famille={secs:o.secs.filter(x=>x.id!=='vet').map(x=>({id:x.id,items:x.items.map(it=>({sub:[],dt:'',...it}))}))};
+ if(o&&Array.isArray(o.secs)){s.p.famille={secs:o.secs.filter(x=>x.id!=='vet').map(x=>({id:x.id,items:x.items.map(it=>({sub:[],dt:'',...it}))}))};delete s.m4}
 }
 for(const pg of PAGES){s.p[pg.id]=s.p[pg.id]||{secs:[]};for(const sc of pg.secs)if(!s.p[pg.id].secs.find(x=>x.id===sc.id))s.p[pg.id].secs.push({id:sc.id,items:mk(pg.id,sc.id,sc.items)});for(const x of s.p[pg.id].secs)for(const it of x.items){if(!Array.isArray(it.sub))it.sub=[];it.dt=it.dt||''}}
 if(!s.m3){s.m3=1;
  for(const p of P){const a=s.p[p.id].secs.find(x=>x.id==='ach');for(const [i,n] of p.buy.entries())if(!a.items.some(x=>x.n===n))a.items.push({id:p.id+'-achm'+i,n,d:false,dt:'',sub:[]})}
  const av=s.p.famille.secs.find(x=>x.id==='av');av.items=av.items.filter(x=>!/^Finir les valises des (adultes|enfants)$/.test(x.n));
  if(!av.items.some(x=>x.n==='Apporter la poussette parapluie'))av.items.push({id:'famille-avm0',n:'Apporter la poussette parapluie',d:false,dt:'',sub:[]});
- try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}};
+}
+// m4 : préparer le partage (dates de changement, ordre, articles retirés avant le partage)
+if(!s.m4){s.m4=1;s.x=s.x||{};const def=new Map();
+ for(const pg of PAGES)for(const sc of pg.secs)for(const t of mk(pg.id,sc.id,sc.items))def.set(t.id,t);
+ const seen=new Set();
+ for(const pg of Object.values(s.p))for(const sc of pg.secs)sc.items.forEach((it,i)=>{seen.add(it.id);
+  const dv=def.get(it.id),same=!!dv&&dv.n===it.n,isDef=same||/-(achm\d+|avm0)$/.test(it.id);
+  it.u=it.u||(isDef&&!it.d&&!it.dt&&!it.sub.length?0:1);it.o=it.o??(it.u===0&&dv?dv.o:i);it.sub.forEach((z,j)=>{z.u=z.u||1;z.o=z.o??j})});
+ for(const id of def.keys())if(!seen.has(id))s.x[id]=Math.max(s.x[id]||0,1);
+}
+s.x=s.x||{};
+// ---- fusion article par article (le plus récent gagne, les retraits l'emportent sur les anciens changements)
+const ORD=new Map();PAGES.forEach((p,i)=>{ORD.set(p.id,i);p.secs.forEach((c,j)=>ORD.set(p.id+'/'+c.id,j))});
+const byOrd=pre=>(a,b)=>{const x=ORD.get(pre+a)??999,y=ORD.get(pre+b)??999;return x-y||(a<b?-1:a>b?1:0)};
+const num=v=>typeof v==='number'&&isFinite(v)?v:0;
+function mergeList(la,lb,x,top){const out=[],ids=new Set([...la.map(i=>i.id),...lb.map(i=>i.id)]);
+ for(const id of ids){const ia=la.find(i=>i.id===id),ib=lb.find(i=>i.id===id);
+  const w=!ib?ia:!ia?ib:num(ia.u)!==num(ib.u)?(num(ia.u)>num(ib.u)?ia:ib):(JSON.stringify([ia.n,!!ia.d,ia.dt||'',num(ia.o)])>=JSON.stringify([ib.n,!!ib.d,ib.dt||'',num(ib.o)])?ia:ib);
+  if(num(x[id])>num(w.u))continue;
+  const it={id:String(id),n:String(w.n??''),d:!!w.d,u:num(w.u),o:num(w.o)};
+  if(top){it.dt=typeof w.dt==='string'?w.dt:'';it.sub=mergeList(ia&&Array.isArray(ia.sub)?ia.sub:[],ib&&Array.isArray(ib.sub)?ib.sub:[],x,false)}
+  out.push(it)}
+ out.sort((p,q)=>p.o-q.o||(p.id<q.id?-1:p.id>q.id?1:0));
+ if(top){const key=i=>i.n.trim().toLowerCase();return out.filter(i=>i.u||!out.some(j=>j!==i&&key(j)===key(i)&&(j.u||j.id<i.id)))}
+ return out}
+function merge(a,b){const x={},xs=[a.x||{},b.x||{}];
+ for(const k of [...new Set(xs.flatMap(o=>Object.keys(o)))].sort())x[k]=Math.max(num(xs[0][k]),num(xs[1][k]));
+ const r={p:{},x,m3:1,m4:1},pa=a.p||{},pb=b.p||{};
+ for(const pid of [...new Set([...Object.keys(pa),...Object.keys(pb)])].sort(byOrd(''))){
+  const A=Array.isArray(pa[pid]?.secs)?pa[pid].secs:[],Bs=Array.isArray(pb[pid]?.secs)?pb[pid].secs:[];
+  r.p[pid]={secs:[...new Set([...A.map(z=>z.id),...Bs.map(z=>z.id)])].sort(byOrd(pid+'/')).map(sid=>{const sa=A.find(z=>z.id===sid),sb=Bs.find(z=>z.id===sid);
+   return {id:sid,items:mergeList(Array.isArray(sa?.items)?sa.items:[],Array.isArray(sb?.items)?sb.items:[],x,true)}})}}
+ return r}
+const EMPTY={p:{},x:{}};
+s=merge(s,EMPTY);
+const saveLocal=()=>{try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}};saveLocal();
+// ---- partage
+let sst=DOC?'wait':'local',busy=false,again=false,tmr=0,pend=false;
+const syncHtml=()=>DOC?`<span class="sync ${sst}" id="sync" role="status">${sst==='ok'?'Partagé : à jour sur vos deux téléphones':sst==='off'?'Hors ligne : gardé sur ce téléphone, envoyé au retour du réseau':'Synchronisation…'}</span>`:'<span class="note" id="sync">Ce qui est coché reste sur cet appareil.</span>';
+const setSt=v=>{if(sst===v)return;sst=v;const e=document.getElementById('sync');if(e)e.outerHTML=syncHtml()};
+const typing=()=>{const a=document.activeElement;return a&&app.contains(a)&&a.tagName==='INPUT'&&a.type!=='checkbox'};
+const redraw=()=>{if(typing()){pend=true;return}pend=false;draw()};
+async function sync(){if(!DOC)return;if(busy){again=true;return}busy=true;
+ try{const r=await fetch(DOC+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw r.status;const v=await r.json();
+  let rem=null;if(typeof v==='string'){try{rem=JSON.parse(v)}catch(e){}}
+  const rc=rem&&typeof rem==='object'&&rem.p?merge(rem,EMPTY):null,m=merge(s,rc||EMPTY),ms=JSON.stringify(m);
+  if(ms!==JSON.stringify(s)){s=m;saveLocal();redraw()}
+  if(!rc||ms!==JSON.stringify(rc)){const w=await fetch(DOC,{method:'PUT',body:JSON.stringify(ms)});if(!w.ok)throw w.status}
+  setSt('ok')}catch(e){setSt('off')}
+ busy=false;if(again){again=false;sync()}}
+const save=()=>{saveLocal();if(DOC){setSt(sst==='off'?'off':'wait');clearTimeout(tmr);tmr=setTimeout(sync,250)}};
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEP=new Date(2027,0,15);
 const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
@@ -113,33 +168,37 @@ function home(){
  const all=PAGES.map(p=>count(p.id)),d=all.reduce((a,b)=>a+b[0],0),t=all.reduce((a,b)=>a+b[1],0);
  app.innerHTML=`<div class="prog"><strong>${d} sur ${t} de fait${d===t&&t?' : bon voyage!':''}</strong><div class="bar"><i style="width:${t?d/t*100:0}%"></i></div></div>
  <div class="grid">${PAGES.map((p,i)=>{const [a,b]=all[i],f=p.id==='famille';return `<a class="bag${f?' fam':''}" href="#${p.id}" style="--c:${p.c}">${f?famSvg(p.c):bagSvg(p.c)}<span style="display:flex;flex-direction:column;align-items:${f?'flex-start':'center'};gap:4px;width:${f?'auto':'100%'}"><b>${f?'Famille : avant de partir':p.n}</b><small>${a} / ${b}</small><span class="mini" style="width:${f?'160px':'80%'}"><i style="width:${b?a/b*100:0}%"></i></span></span></a>`}).join('')}</div>
- <span class="note">Touche une valise pour la préparer. Ce qui est coché reste sur cet appareil.</span>`;
+ <span class="note">Touche une valise pour la préparer.</span>${syncHtml()}`;
 }
 function page(p){
  const st=s.p[p.id];
  app.innerHTML=`<button class="back" style="--c:${p.c}" data-home>‹ Les valises</button>
  <div class="who">${p.id==='famille'?famSvg(p.c):bagSvg(p.c)}<h2>${p.id==='famille'?'Famille':'Valise de '+p.n}</h2></div>
  ${p.secs.map(b=>{const sec=st.secs.find(x=>x.id===b.id),dn=sec.items.filter(x=>x.d).length;return `<section style="--c:${p.c}" class="${sec.items.length&&dn===sec.items.length?'full':''}"><h3>${b.t}<em>${sec.items.length?dn+' / '+sec.items.length:''}</em></h3><ul>${sec.items.length?srt(sec.items).map(it=>`<li class="${it.d?'done':''}"><div class="row"><label><input type="checkbox" data-p="${p.id}" data-s="${b.id}" data-i="${it.id}" ${it.d?'checked':''}><span>${esc(it.n)}</span></label>${dp(it,p.id,b.id)}${it.sub.length?`<b class="cnt">${it.sub.filter(z=>z.d).length}/${it.sub.length}</b>`:''}<button class="tog" data-tog="${it.id}" aria-expanded="${open.has(it.id)}" aria-label="Ouvrir la liste de ${esc(it.n)}">${open.has(it.id)?'▾':'▸'}</button><button class="x" data-del="${it.id}" data-p="${p.id}" data-s="${b.id}" aria-label="Retirer">×</button></div>${open.has(it.id)?`<div class="sub"><ul>${it.sub.map(z=>`<li class="${z.d?'done':''}"><div class="row"><label><input type="checkbox" data-p="${p.id}" data-s="${b.id}" data-i="${it.id}" data-z="${z.id}" ${z.d?'checked':''}><span>${esc(z.n)}</span></label><button class="x" data-del="${z.id}" data-p="${p.id}" data-s="${b.id}" data-par="${it.id}" aria-label="Retirer">×</button></div></li>`).join('')||'<li class="empty">Liste vide, ajoute ce qu\'il faut</li>'}</ul><form data-p="${p.id}" data-s="${b.id}" data-par="${it.id}"><input id="add-${it.id}" placeholder="Ajouter dans ${esc(it.n)}" aria-label="Ajouter dans ${esc(it.n)}"><button>Ajouter</button></form></div>`:''}</li>`).join(''):'<li class="empty">Rien encore, ajoute ce qu\'il te faut</li>'}</ul><form data-p="${p.id}" data-s="${b.id}"><input id="add-${p.id}-${b.id}" placeholder="Ajouter un article" aria-label="Ajouter à ${b.t}"><button>Ajouter</button></form></section>`}).join('')}
- <span class="note">Ce qui est coché reste sur cet appareil.</span>`;
+ ${syncHtml()}`;
 }
 function draw(){const h=location.hash.slice(1),p=PAGES.find(x=>x.id===h);p?page(p):home()}
 function cd(){const j=Math.round((DEP-today())/864e5);document.getElementById('cd').innerHTML=j>0?`<span>${j}<i>jour${j>1?'s':''} avant le départ</i></span>`:j===0?'<span>0<i>C\'est le départ!</i></span>':'<span>☀<i>Bonnes vacances</i></span>'}
 const sec=t=>s.p[t.dataset.p].secs.find(x=>x.id===t.dataset.s);
 app.addEventListener('change',e=>{const t=e.target;
- if(t.dataset.date){const it=sec(t).items.find(x=>x.id===t.dataset.date);it.dt=t.value||'';save();if(document.activeElement!==t)draw();return}
- if(t.type!=='checkbox')return;const it=sec(t).items.find(x=>x.id===t.dataset.i);
- if(t.dataset.z){it.sub.find(z=>z.id===t.dataset.z).d=t.checked;if(it.sub.length&&it.sub.every(z=>z.d))it.d=true}else it.d=t.checked;save();draw()});
-app.addEventListener('focusout',e=>{if(e.target.dataset&&e.target.dataset.date)setTimeout(draw,0)});
+ if(t.dataset.date){const it=sec(t).items.find(x=>x.id===t.dataset.date);if(!it)return;it.dt=t.value||'';it.u=now();save();if(document.activeElement!==t)redraw();return}
+ if(t.type!=='checkbox')return;const it=sec(t).items.find(x=>x.id===t.dataset.i);if(!it)return;
+ if(t.dataset.z){const z=it.sub.find(z=>z.id===t.dataset.z);if(!z)return;z.d=t.checked;z.u=now();if(it.sub.length&&it.sub.every(z=>z.d)&&!it.d){it.d=true;it.u=now()}}else{it.d=t.checked;it.u=now()}save();draw()});
+app.addEventListener('focusout',e=>{if(e.target.dataset&&e.target.dataset.date)setTimeout(draw,0);else if(pend)setTimeout(()=>{if(pend&&!typing())redraw()},0)});
 app.addEventListener('click',e=>{
  if(e.target.closest('[data-home]')){location.hash='';return}
  const g=e.target.closest('[data-tog]');if(g){const k=g.dataset.tog;open.has(k)?open.delete(k):open.add(k);draw();if(open.has(k))document.getElementById('add-'+k)?.focus();return}
- const t=e.target.closest('[data-del]');if(!t)return;const sc=sec(t);
- if(t.dataset.par){const it=sc.items.find(x=>x.id===t.dataset.par);it.sub=it.sub.filter(z=>z.id!==t.dataset.del)}else sc.items=sc.items.filter(x=>x.id!==t.dataset.del);save();draw()});
-app.addEventListener('submit',e=>{e.preventDefault();const f=e.target,inp=f.querySelector('input'),v=inp.value.trim();if(!v)return;const sc=sec(f);
- if(f.dataset.par){const it=sc.items.find(x=>x.id===f.dataset.par);it.sub.push({id:'z'+Date.now(),n:v,d:false});it.d=false}else sc.items.push({id:f.dataset.p+f.dataset.s+Date.now(),n:v,d:false,dt:'',sub:[]});
+ const t=e.target.closest('[data-del]');if(!t)return;const sc=sec(t),id=t.dataset.del;s.x[id]=now();
+ if(t.dataset.par){const it=sc.items.find(x=>x.id===t.dataset.par);if(it)it.sub=it.sub.filter(z=>z.id!==id)}else sc.items=sc.items.filter(x=>x.id!==id);save();draw()});
+app.addEventListener('submit',e=>{e.preventDefault();const f=e.target,inp=f.querySelector('input'),v=inp.value.trim();if(!v)return;const sc=sec(f),n0=now();
+ if(f.dataset.par){const it=sc.items.find(x=>x.id===f.dataset.par);if(!it)return;it.sub.push({id:'z'+uid(),n:v,d:false,u:n0,o:n0});if(it.d){it.d=false;it.u=n0}}else sc.items.push({id:f.dataset.p+f.dataset.s+uid(),n:v,d:false,u:n0,o:n0,dt:'',sub:[]});
  save();draw();document.getElementById(f.dataset.par?'add-'+f.dataset.par:`add-${f.dataset.p}-${f.dataset.s}`)?.focus()});
 addEventListener('hashchange',()=>{draw();scrollTo(0,0)});
 draw();cd();
+if(DOC){sync();setInterval(()=>{if(!document.hidden)sync()},5000);
+ addEventListener('focus',()=>sync());addEventListener('online',()=>sync());addEventListener('pageshow',()=>sync());
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+ addEventListener('storage',e=>{if(e.key===K){try{const v=JSON.parse(e.newValue);if(v&&v.p){s=merge(s,v);redraw()}}catch(_){}}})}
 }
 </script>
 </body></html>
